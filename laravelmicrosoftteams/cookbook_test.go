@@ -27,14 +27,14 @@ type releaseAlert struct {
 func (a releaseAlert) Messages(_ any) (notification.Messages, error) {
 	card := microsoftteams.Create().
 		FullWidth().
-		Title("Deployment " + a.Version + " complete").
+		Title("Deployment "+a.Version+" complete").
 		Content(
 			microsoftteams.NewIcon().
 				SetName("CheckmarkCircle").
 				SetColor("Good").
 				SetSize("Medium"),
 			microsoftteams.NewTextBlock().
-				SetText("Release **" + a.Version + "** is serving production traffic.").
+				SetText("Release **"+a.Version+"** is serving production traffic.").
 				SetWrap(true),
 			microsoftteams.NewFactSet().
 				SetSeparator(true).
