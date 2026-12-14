@@ -1,0 +1,952 @@
+{
+    "cases": [
+        {
+            "id": "card:create:default",
+            "ability": "card.create",
+            "input": {
+                "op": "create"
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [],
+                                "actions": []
+                            }
+                        }
+                    ]
+                },
+                "to_not_given": true
+            }
+        },
+        {
+            "id": "card:title:basic",
+            "ability": "card.title",
+            "input": {
+                "title": "Subscription Created"
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Subscription Created",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:title:overwrite",
+            "ability": "card.title",
+            "input": {
+                "titles": [
+                    "First Title",
+                    "Second Title"
+                ]
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Second Title",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:title:after-content-overwrites-index-zero",
+            "ability": "card.title",
+            "input": {
+                "content_first": [
+                    "First block",
+                    "Second block"
+                ],
+                "title_after": "Overwriting Heading"
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Overwriting Heading",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "Second block",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:full-width",
+            "ability": "card.full_width",
+            "input": {
+                "full_width": true
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [],
+                                "actions": [],
+                                "msteams": {
+                                    "width": "Full"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:to:valid",
+            "ability": "card.to",
+            "input": {
+                "webhook_url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke"
+            },
+            "expected": {
+                "ok": true,
+                "webhook_url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "to_not_given": false
+            }
+        },
+        {
+            "id": "card:to:not-given-default",
+            "ability": "card.to",
+            "input": {
+                "webhook_url": null,
+                "call_to": false
+            },
+            "expected": {
+                "to_not_given": true
+            }
+        },
+        {
+            "id": "card:to:empty-throws",
+            "ability": "card.to",
+            "input": {
+                "webhook_url": ""
+            },
+            "expected": {
+                "ok": false,
+                "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                "message": "Webhook url is required. Tried to send a teams notification without a webhook url."
+            }
+        },
+        {
+            "id": "card:to:null-throws",
+            "ability": "card.to",
+            "input": {
+                "webhook_url": null,
+                "call_to": true
+            },
+            "expected": {
+                "ok": false,
+                "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                "message": "Webhook url is required. Tried to send a teams notification without a webhook url."
+            }
+        },
+        {
+            "id": "card:content:text-block-empty-defaults",
+            "ability": "block.text_block",
+            "input": {
+                "block": "TextBlock",
+                "options": {}
+            },
+            "expected": {
+                "block": {
+                    "type": "TextBlock",
+                    "text": null,
+                    "spacing": null,
+                    "separator": null,
+                    "horizontalAlignment": null,
+                    "maxLines": null,
+                    "style": null,
+                    "fontType": null,
+                    "size": null,
+                    "weight": null,
+                    "isSubtle": null,
+                    "color": null,
+                    "wrap": true
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "text": null,
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:text-blocks-defaults",
+            "ability": "block.text_block",
+            "input": {
+                "texts": [
+                    "First line",
+                    "Second line"
+                ]
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "First line",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "Second line",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:text-block-all-options",
+            "ability": "block.text_block",
+            "input": {
+                "text": "Deployment **v1.2.3** succeeded — café 🚀",
+                "color": "Good",
+                "wrap": false,
+                "spacing": "ExtraLarge",
+                "separator": true,
+                "fontType": "Monospace",
+                "size": "ExtraLarge",
+                "weight": "Bolder",
+                "isSubtle": true,
+                "style": "Heading",
+                "horizontalAlignment": "Center",
+                "maxLines": 3
+            },
+            "expected": {
+                "block": {
+                    "type": "TextBlock",
+                    "text": "Deployment **v1.2.3** succeeded — café 🚀",
+                    "spacing": "ExtraLarge",
+                    "separator": true,
+                    "horizontalAlignment": "Center",
+                    "maxLines": 3,
+                    "style": "Heading",
+                    "fontType": "Monospace",
+                    "size": "ExtraLarge",
+                    "weight": "Bolder",
+                    "isSubtle": true,
+                    "color": "Good",
+                    "wrap": false
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "Deployment **v1.2.3** succeeded — café 🚀",
+                                        "spacing": "ExtraLarge",
+                                        "separator": true,
+                                        "horizontalAlignment": "Center",
+                                        "maxLines": 3,
+                                        "style": "Heading",
+                                        "fontType": "Monospace",
+                                        "size": "ExtraLarge",
+                                        "weight": "Bolder",
+                                        "isSubtle": true,
+                                        "color": "Good",
+                                        "wrap": false
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:icon-minimal",
+            "ability": "block.icon",
+            "input": {
+                "name": "Alert"
+            },
+            "expected": {
+                "block": {
+                    "type": "Icon",
+                    "name": "Alert",
+                    "spacing": null,
+                    "separator": null,
+                    "horizontalAlignment": null,
+                    "style": null,
+                    "color": null,
+                    "size": null
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "Icon",
+                                        "name": "Alert",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "style": null,
+                                        "color": null,
+                                        "size": null
+                                    },
+                                    {
+                                        "type": "Icon",
+                                        "name": "Alert",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "style": null,
+                                        "color": null,
+                                        "size": null
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:icon-all-options",
+            "ability": "block.icon",
+            "input": {
+                "name": "CheckmarkCircle",
+                "color": "Good",
+                "spacing": "Medium",
+                "separator": true,
+                "size": "Large",
+                "style": "Filled",
+                "horizontalAlignment": "Right"
+            },
+            "expected": {
+                "block": {
+                    "type": "Icon",
+                    "name": "CheckmarkCircle",
+                    "spacing": "Medium",
+                    "separator": true,
+                    "horizontalAlignment": "Right",
+                    "style": "Filled",
+                    "color": "Good",
+                    "size": "Large"
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "Icon",
+                                        "name": "CheckmarkCircle",
+                                        "spacing": "Medium",
+                                        "separator": true,
+                                        "horizontalAlignment": "Right",
+                                        "style": "Filled",
+                                        "color": "Good",
+                                        "size": "Large"
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:fact-minimal",
+            "ability": "block.fact",
+            "input": {
+                "title": "Environment",
+                "value": "staging"
+            },
+            "expected": {
+                "fact": {
+                    "title": "Environment",
+                    "value": "staging"
+                },
+                "empty_fact": {
+                    "title": null,
+                    "value": null
+                }
+            }
+        },
+        {
+            "id": "card:content:fact-set-empty",
+            "ability": "block.fact_set",
+            "input": {
+                "facts": []
+            },
+            "expected": {
+                "block": {
+                    "type": "FactSet",
+                    "spacing": null,
+                    "facts": [],
+                    "separator": null
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "FactSet",
+                                        "spacing": null,
+                                        "facts": [],
+                                        "separator": null
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:fact-set-all-options",
+            "ability": "block.fact_set",
+            "input": {
+                "spacing": "ExtraLarge",
+                "separator": true,
+                "facts": [
+                    {
+                        "title": "Release",
+                        "value": "v0.1.0"
+                    },
+                    {
+                        "title": "Region",
+                        "value": "eu-west-1"
+                    }
+                ]
+            },
+            "expected": {
+                "block": {
+                    "type": "FactSet",
+                    "spacing": "ExtraLarge",
+                    "facts": [
+                        {
+                            "title": "Release",
+                            "value": "v0.1.0"
+                        },
+                        {
+                            "title": "Region",
+                            "value": "eu-west-1"
+                        }
+                    ],
+                    "separator": true
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "FactSet",
+                                        "spacing": "ExtraLarge",
+                                        "facts": [
+                                            {
+                                                "title": "Release",
+                                                "value": "v0.1.0"
+                                            },
+                                            {
+                                                "title": "Region",
+                                                "value": "eu-west-1"
+                                            }
+                                        ],
+                                        "separator": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:content:append-multiple-calls",
+            "ability": "card.content",
+            "input": {
+                "batches": [
+                    [
+                        "Alpha"
+                    ],
+                    [
+                        "Beta",
+                        "Gamma"
+                    ]
+                ]
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "Alpha",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "Beta",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "Gamma",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:actions:open-url-minimal",
+            "ability": "action.open_url",
+            "input": {
+                "title": "View Build",
+                "url": "https://example.test/builds/42"
+            },
+            "expected": {
+                "action": {
+                    "type": "Action.OpenUrl",
+                    "title": "View Build",
+                    "mode": null,
+                    "style": null,
+                    "url": "https://example.test/builds/42"
+                },
+                "empty_action": {
+                    "type": "Action.OpenUrl",
+                    "title": null,
+                    "mode": null,
+                    "style": null,
+                    "url": null
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [],
+                                "actions": [
+                                    {
+                                        "type": "Action.OpenUrl",
+                                        "title": "View Build",
+                                        "mode": null,
+                                        "style": null,
+                                        "url": "https://example.test/builds/42"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:actions:open-url-all-options",
+            "ability": "action.open_url",
+            "input": {
+                "title": "Open Dashboard",
+                "mode": "Primary",
+                "style": "Positive",
+                "url": "https://example.test/dashboard"
+            },
+            "expected": {
+                "action": {
+                    "type": "Action.OpenUrl",
+                    "title": "Open Dashboard",
+                    "mode": "Primary",
+                    "style": "Positive",
+                    "url": "https://example.test/dashboard"
+                },
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [],
+                                "actions": [
+                                    {
+                                        "type": "Action.OpenUrl",
+                                        "title": "Open Dashboard",
+                                        "mode": "Primary",
+                                        "style": "Positive",
+                                        "url": "https://example.test/dashboard"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:actions:append-multiple-calls",
+            "ability": "card.actions",
+            "input": {
+                "batches": [
+                    [
+                        {
+                            "title": "Primary",
+                            "url": "https://example.test/a"
+                        }
+                    ],
+                    [
+                        {
+                            "title": "Secondary",
+                            "url": "https://example.test/b"
+                        }
+                    ]
+                ]
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [],
+                                "actions": [
+                                    {
+                                        "type": "Action.OpenUrl",
+                                        "title": "Primary",
+                                        "mode": null,
+                                        "style": null,
+                                        "url": "https://example.test/a"
+                                    },
+                                    {
+                                        "type": "Action.OpenUrl",
+                                        "title": "Secondary",
+                                        "mode": null,
+                                        "style": null,
+                                        "url": "https://example.test/b"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "card:full:combined-card",
+            "ability": "card.to_array",
+            "input": {
+                "scenario": "combined"
+            },
+            "expected": {
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Subscription Created",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "You received a **new subscription**.",
+                                        "spacing": "ExtraLarge",
+                                        "separator": true,
+                                        "horizontalAlignment": "Center",
+                                        "maxLines": null,
+                                        "style": "Heading",
+                                        "fontType": "Monospace",
+                                        "size": "ExtraLarge",
+                                        "weight": "Bolder",
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    },
+                                    {
+                                        "type": "Icon",
+                                        "name": "Alert",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "style": "Filled",
+                                        "color": "Accent",
+                                        "size": null
+                                    },
+                                    {
+                                        "type": "FactSet",
+                                        "spacing": "ExtraLarge",
+                                        "facts": [
+                                            {
+                                                "title": "Plan",
+                                                "value": "Starter"
+                                            },
+                                            {
+                                                "title": "Created",
+                                                "value": "Today"
+                                            }
+                                        ],
+                                        "separator": true
+                                    }
+                                ],
+                                "actions": [
+                                    {
+                                        "type": "Action.OpenUrl",
+                                        "title": "View Account",
+                                        "mode": "Primary",
+                                        "style": "Positive",
+                                        "url": "https://example.test/accounts/100"
+                                    }
+                                ],
+                                "msteams": {
+                                    "width": "Full"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

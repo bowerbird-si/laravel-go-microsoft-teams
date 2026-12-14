@@ -9,131 +9,260 @@ commit = "ded5e6d8a2666d322ace54a5a2f4c33a07e491ab"
 license = "MIT"
 url = "https://github.com/laravel-notification-channels/microsoft-teams"
 
-[environment]
-# The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
-
-[environment.packages]
-"laravel-notification-channels/microsoft-teams" = "v2.2.2"
-
-[regenerate]
-setup = "install-php-extensions @composer >/dev/null"
-command = "conformance/generate.sh"
-outputs = ["conformance/fixtures"]
-
 [fixtures]
-count = 0
-source = "self"
+# Shared fixtures owned by laravel-rust-microsoft-teams. `scripts/kit parity sync`
+# copies them into `path` and updates `count`; the owner's ability ids are shared.
+count = 37
+source = "github.com/bowerbird-si/laravel-rust-microsoft-teams@fe01947562c39467007285a39c0e748501b83af1:conformance/fixtures"
+path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
+
+# ------------------------------------------------------------------------------
+# Adaptive Card builder (MicrosoftTeamsAdaptiveCard)
+# ------------------------------------------------------------------------------
 
 [[ability]]
 id = "card.create"
-upstream = "MicrosoftTeamsAdaptiveCard::create() and constructor default Adaptive Card 1.5 message envelope"
-status = "planned"
+upstream = "MicrosoftTeamsAdaptiveCard::create() and constructor default Adaptive Card 1.5 payload"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:create:default",
+]
 
 [[ability]]
 id = "card.title"
-upstream = "MicrosoftTeamsAdaptiveCard::title($title) setting body[0] heading TextBlock"
-status = "planned"
+upstream = "MicrosoftTeamsAdaptiveCard::title($title) (sets body[0] heading TextBlock, overwriting index 0)"
+status = "covered"
 core = true
-
-[[ability]]
-id = "card.full_width"
-upstream = "MicrosoftTeamsAdaptiveCard::fullWidth() setting content.msteams.width = Full"
-status = "planned"
-core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:title:basic",
+  "testdata/conformance/card.json#card:title:overwrite",
+  "testdata/conformance/card.json#card:title:after-content-overwrites-index-zero",
+]
 
 [[ability]]
 id = "card.to"
-upstream = "MicrosoftTeamsAdaptiveCard::to(?string $webhookUrl), getWebhookUrl(), and toNotGiven()"
-status = "planned"
+upstream = "MicrosoftTeamsAdaptiveCard::to($webhookUrl), getWebhookUrl(), toNotGiven(), and missing-URL error"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:to:valid",
+  "testdata/conformance/card.json#card:to:not-given-default",
+  "testdata/conformance/card.json#card:to:empty-throws",
+  "testdata/conformance/card.json#card:to:null-throws",
+]
+
+[[ability]]
+id = "card.full_width"
+upstream = "MicrosoftTeamsAdaptiveCard::fullWidth() (sets content.msteams.width = 'Full')"
+status = "covered"
+core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:full-width",
+]
 
 [[ability]]
 id = "card.content"
-upstream = "MicrosoftTeamsAdaptiveCard::content(array $contentBlocks) appending content blocks to body"
-status = "planned"
+upstream = "MicrosoftTeamsAdaptiveCard::content(array $contentBlocks) (appends blocks to body)"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:content:append-multiple-calls",
+]
 
 [[ability]]
 id = "card.actions"
-upstream = "MicrosoftTeamsAdaptiveCard::actions(array $actions) appending actions to card actions"
-status = "planned"
+upstream = "MicrosoftTeamsAdaptiveCard::actions(array $actions) (appends actions to actions)"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:actions:append-multiple-calls",
+]
 
 [[ability]]
 id = "card.to_array"
-upstream = "MicrosoftTeamsAdaptiveCard::toArray() full wire payload serialization"
-status = "planned"
+upstream = "MicrosoftTeamsAdaptiveCard::toArray() (full Teams message attachment JSON envelope)"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:full:combined-card",
+]
+
+# ------------------------------------------------------------------------------
+# Content blocks and actions
+# ------------------------------------------------------------------------------
 
 [[ability]]
 id = "block.text_block"
-upstream = "ContentBlocks\\TextBlock builder methods and toArray() (default wrap = true)"
-status = "planned"
+upstream = "ContentBlocks\\TextBlock::create(), all 12 property setters, wrap=true default, and toArray()"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:content:text-block-empty-defaults",
+  "testdata/conformance/card.json#card:content:text-blocks-defaults",
+  "testdata/conformance/card.json#card:content:text-block-all-options",
+]
 
 [[ability]]
 id = "block.icon"
-upstream = "ContentBlocks\\Icon builder methods and toArray()"
-status = "planned"
-core = false
+upstream = "ContentBlocks\\Icon::create(), all 7 property setters, and toArray()"
+status = "covered"
+core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:content:icon-minimal",
+  "testdata/conformance/card.json#card:content:icon-all-options",
+]
 
 [[ability]]
 id = "block.fact"
-upstream = "ContentBlocks\\Fact builder methods (setTitle, setValue) and toArray()"
-status = "planned"
-core = false
+upstream = "ContentBlocks\\Fact::create(), setTitle(), setValue(), and toArray()"
+status = "covered"
+core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:content:fact-minimal",
+]
 
 [[ability]]
 id = "block.fact_set"
-upstream = "ContentBlocks\\FactSet builder methods (setFacts, setSpacing, setSeparator) and toArray()"
-status = "planned"
-core = false
+upstream = "ContentBlocks\\FactSet::create(), setSpacing(), setSeparator(), setFacts(), and toArray()"
+status = "covered"
+core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:content:fact-set-empty",
+  "testdata/conformance/card.json#card:content:fact-set-all-options",
+]
 
 [[ability]]
 id = "action.open_url"
-upstream = "Actions\\ActionOpenUrl builder methods (setTitle, setMode, setStyle, setUrl) and toArray()"
-status = "planned"
+upstream = "Actions\\ActionOpenUrl::create(), setTitle(), setMode(), setStyle(), setUrl(), and toArray()"
+status = "covered"
 core = true
+tests = [
+  "conformance_card_test.go::TestConformanceCardMatchPHP",
+  "testdata/conformance/card.json#card:actions:open-url-minimal",
+  "testdata/conformance/card.json#card:actions:open-url-all-options",
+]
+
+# ------------------------------------------------------------------------------
+# Webhook HTTP client (MicrosoftTeams) and errors (CouldNotSendNotification)
+# ------------------------------------------------------------------------------
 
 [[ability]]
 id = "client.send"
-upstream = "MicrosoftTeams::send($url, $data) HTTP POST JSON delivery"
-status = "planned"
+upstream = "MicrosoftTeams::send($url, $data) (POST JSON payload to webhook URL, accepts 2xx)"
+status = "covered"
 core = true
+tests = [
+  "conformance_client_test.go::TestConformanceClientMatchPHP",
+  "testdata/conformance/client.json#client:send:basic-200",
+  "testdata/conformance/client.json#client:send:accepted-202",
+]
 
 [[ability]]
-id = "client.missing_webhook"
-upstream = "CouldNotSendNotification::microsoftTeamsWebhookUrlMissing() when webhook URL is missing"
-status = "planned"
+id = "client.missing_webhook_url"
+upstream = "CouldNotSendNotification::microsoftTeamsWebhookUrlMissing() when webhook URL is empty"
+status = "covered"
 core = true
+tests = [
+  "conformance_client_test.go::TestConformanceClientMatchPHP",
+  "testdata/conformance/client.json#client:error:missing-webhook-url",
+]
 
 [[ability]]
 id = "client.http_error"
-upstream = "CouldNotSendNotification::microsoftTeamsRespondedWithAnError() on 4xx/5xx HTTP status"
-status = "planned"
+upstream = "CouldNotSendNotification::microsoftTeamsRespondedWithAnError() on 4xx/5xx responses"
+status = "diverged"
 core = true
+reason = "Go keeps the HTTP status and permits only recognized, safe descriptions from the response body to protect webhook credentials."
+tests = [
+  "conformance_client_test.go::TestConformanceClientMatchPHP",
+  "testdata/conformance/client.json#client:error:http-400-bad-request",
+  "testdata/conformance/client.json#client:error:http-401-unauthorized",
+  "testdata/conformance/client.json#client:error:http-404-not-found",
+  "testdata/conformance/client.json#client:error:http-429-rate-limited",
+  "testdata/conformance/client.json#client:error:http-500-server-error",
+]
 
 [[ability]]
 id = "client.communication_error"
-upstream = "CouldNotSendNotification::couldNotCommunicateWithMicrosoftTeams() on transport failure"
-status = "planned"
+upstream = "CouldNotSendNotification::couldNotCommunicateWithMicrosoftTeams() on transport failures"
+status = "diverged"
 core = true
+reason = "Go exposes fixed transport diagnostics to keep webhook credentials out of errors."
+tests = [
+  "conformance_client_test.go::TestConformanceClientMatchPHP",
+  "testdata/conformance/client.json#client:error:communication-connect",
+  "testdata/conformance/client.json#client:error:communication-unexpected",
+]
+
+# ------------------------------------------------------------------------------
+# Notification channel and service provider
+# ------------------------------------------------------------------------------
 
 [[ability]]
-id = "channel.send"
-upstream = "MicrosoftTeamsChannel::send($notifiable, $notification) routing via card to() or notifiable route"
-status = "planned"
+id = "channel.send_from_notifiable"
+upstream = "MicrosoftTeamsChannel::send() resolving webhook URL from notifiable routeNotificationFor('microsoftTeams')"
+status = "covered"
 core = true
+tests = [
+  "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
+  "testdata/conformance/channel.json#channel:send:from-notifiable-route",
+]
+
+[[ability]]
+id = "channel.send_from_card_to"
+upstream = "MicrosoftTeamsChannel::send() using card to($url) when notifiable omits route or taking precedence over notifiable route"
+status = "covered"
+core = true
+tests = [
+  "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
+  "testdata/conformance/channel.json#channel:send:from-card-to",
+  "testdata/conformance/channel.json#channel:send:card-to-precedence",
+]
+
+[[ability]]
+id = "channel.missing_webhook_url"
+upstream = "MicrosoftTeamsChannel::send() failing when neither card nor notifiable provides a webhook URL"
+status = "covered"
+core = true
+tests = [
+  "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
+  "testdata/conformance/channel.json#channel:error:missing-route-and-card-to",
+]
+
+[[ability]]
+id = "channel.skip_non_card"
+upstream = "MicrosoftTeamsChannel::send() returning without HTTP call when notification yields no Adaptive Card"
+status = "diverged"
+core = false
+reason = "PHP's dynamic toMicrosoftTeams() can return a non-card value, while Go's typed Teams channel skips delivery when Messages omits the Adaptive Card."
+tests = [
+  "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
+  "testdata/conformance/channel.json#channel:skip:non-card-return",
+]
 
 [[ability]]
 id = "provider.registration"
-upstream = "MicrosoftTeamsServiceProvider registering microsoftTeams channel and client service"
-status = "planned"
+upstream = "MicrosoftTeamsServiceProvider registering the 'microsoftTeams' channel, MicrosoftTeams service, and webhook config"
+status = "covered"
 core = true
+tests = [
+  "laravelmicrosoftteams/laravelmicrosoftteams_test.go::TestConfigEnvironment",
+  "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
+  "testdata/conformance/channel.json#channel:send:from-notifiable-route",
+]

@@ -25,6 +25,11 @@ links may come from application users. Proxy variables and custom HTTP clients c
   The client rejects redirects before following them, including with a caller-provided HTTP client.
 - The URL type redacts the path and query in formatting, logging and serialization. Card JSON contains
   only the wire payload. A queued card must recover its destination from application routing.
+- The Laravel adapter refuses to JSON-serialize raw webhook routes created with `WebhookRoute` or
+  `Webhook`. Use `NamedRoute` or `DefaultRoute` for queued notifications so the worker resolves the
+  webhook from its configuration. Set card-level webhook destinations only for synchronous delivery.
+- The Laravel adapter rejects configured test fakes in `APP_ENV=production`. Installing a runtime
+  fake through the service requires `APP_ENV=testing`.
 - The client bounds response reads to one byte beyond 1 MiB. HTTP error descriptions pass through a
   fixed allowlist and credential overlap checks. Transport errors expose fixed diagnostics and keep
   only cancellation or deadline sentinels. Retry-After delays are capped at 24 hours.

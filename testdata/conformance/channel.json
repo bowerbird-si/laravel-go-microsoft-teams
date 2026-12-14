@@ -1,0 +1,235 @@
+{
+    "cases": [
+        {
+            "id": "channel:send:from-notifiable-route",
+            "ability": "channel.send_from_notifiable",
+            "input": {
+                "notifiable_route": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "card_to": null,
+                "title": "Title",
+                "text": "Text"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "status": 200,
+                    "body": "1"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Title",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "Text",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:send:from-card-to",
+            "ability": "channel.send_from_card_to",
+            "input": {
+                "notifiable_route": null,
+                "card_to": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "title": "Title",
+                "text": "Text"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "status": 200,
+                    "body": "1"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Title",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "Text",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:send:card-to-precedence",
+            "ability": "channel.send_from_card_to",
+            "input": {
+                "notifiable_route": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "card_to": "https://webhook.example.test/workflows/synthetic-channel-002/triggers/manual/paths/invoke",
+                "title": "Override",
+                "text": "Card wins"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "status": 200,
+                    "body": "1"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-002/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Override",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "Card wins",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:error:missing-route-and-card-to",
+            "ability": "channel.missing_webhook_url",
+            "input": {
+                "notifiable_route": null,
+                "card_to": null,
+                "title": "Missing",
+                "text": "No route"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Webhook url is required. Tried to send a teams notification without a webhook url."
+                },
+                "requests": []
+            }
+        },
+        {
+            "id": "channel:skip:non-card-return",
+            "ability": "channel.skip_non_card",
+            "input": {
+                "notifiable_route": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "card": null
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "result": null
+                },
+                "requests": []
+            }
+        }
+    ]
+}

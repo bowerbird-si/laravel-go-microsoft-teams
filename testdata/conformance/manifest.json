@@ -1,0 +1,17 @@
+{
+    "php": "8.5",
+    "generator": "conformance/php/generate.php",
+    "packages": {
+        "guzzlehttp/guzzle": "7.18.0",
+        "illuminate/http": "13.46.0",
+        "illuminate/notifications": "13.46.0",
+        "illuminate/support": "13.46.0",
+        "laravel-notification-channels/microsoft-teams": "2.2.2"
+    },
+    "cases": 37,
+    "files": [
+        "card.json",
+        "client.json",
+        "channel.json"
+    ]
+}

@@ -1,0 +1,1022 @@
+{
+    "cases": [
+        {
+            "id": "client:send:basic-200",
+            "ability": "client.send",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 200,
+                "body": "1"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "status": 200,
+                    "body": "1"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:send:accepted-202",
+            "ability": "client.send",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 202,
+                "body": ""
+            },
+            "expected": {
+                "outcome": {
+                    "ok": true,
+                    "status": 202,
+                    "body": ""
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:missing-webhook-url",
+            "ability": "client.missing_webhook_url",
+            "input": {
+                "url": "",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": null,
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Microsoft Teams webhook url is missing. Please add it as param over the MicrosoftTeamsMessage::to($url) method or return it in the notifiable model by providing the method Model::routeNotificationForMicrosoftTeams()."
+                },
+                "requests": []
+            }
+        },
+        {
+            "id": "client:error:http-400-bad-request",
+            "ability": "client.http_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 400,
+                "body": "Bad payload received by generic incoming webhook."
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Microsoft Teams responded with an error `400 - HTTP request returned status code 400:\nBad payload received by generic incoming webhook.\n`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:http-401-unauthorized",
+            "ability": "client.http_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 401,
+                "body": "{\"error\":{\"code\":\"AuthorizationFailed\",\"message\":\"The authentication credentials are not valid.\"}}"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Microsoft Teams responded with an error `401 - HTTP request returned status code 401:\n{\"error\":{\"code\":\"AuthorizationFailed\",\"message\":\"The authentication credentials are not valid.\"}}\n`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:http-404-not-found",
+            "ability": "client.http_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 404,
+                "body": "Not Found"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Microsoft Teams responded with an error `404 - HTTP request returned status code 404:\nNot Found\n`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:http-429-rate-limited",
+            "ability": "client.http_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 429,
+                "body": "Too Many Requests",
+                "retry_after": "5"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Microsoft Teams responded with an error `429 - HTTP request returned status code 429:\nToo Many Requests\n`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:http-500-server-error",
+            "ability": "client.http_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "status": 500,
+                "body": "Internal Server Error"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "Microsoft Teams responded with an error `500 - HTTP request returned status code 500:\nInternal Server Error\n`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:communication-connect",
+            "ability": "client.communication_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "transport_error": "connect"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "The communication with Microsoft Teams failed. `Connection refused`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "client:error:communication-unexpected",
+            "ability": "client.communication_error",
+            "input": {
+                "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                "payload": {
+                    "type": "message",
+                    "attachments": [
+                        {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                "type": "AdaptiveCard",
+                                "version": "1.5",
+                                "body": [
+                                    {
+                                        "type": "TextBlock",
+                                        "wrap": true,
+                                        "style": "heading",
+                                        "text": "Build Passed",
+                                        "weight": "bolder",
+                                        "size": "large"
+                                    },
+                                    {
+                                        "type": "TextBlock",
+                                        "text": "All checks succeeded.",
+                                        "spacing": null,
+                                        "separator": null,
+                                        "horizontalAlignment": null,
+                                        "maxLines": null,
+                                        "style": null,
+                                        "fontType": null,
+                                        "size": null,
+                                        "weight": null,
+                                        "isSubtle": null,
+                                        "color": null,
+                                        "wrap": true
+                                    }
+                                ],
+                                "actions": []
+                            }
+                        }
+                    ]
+                }
+            },
+            "mock_response": {
+                "transport_error": "unexpected"
+            },
+            "expected": {
+                "outcome": {
+                    "ok": false,
+                    "exception": "NotificationChannels\\MicrosoftTeams\\Exceptions\\CouldNotSendNotification",
+                    "message": "The communication with Microsoft Teams failed. `Unexpected transport failure`"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://webhook.example.test/workflows/synthetic-channel-001/triggers/manual/paths/invoke",
+                        "headers": {
+                            "content-type": "application/json"
+                        },
+                        "json": {
+                            "type": "message",
+                            "attachments": [
+                                {
+                                    "contentType": "application/vnd.microsoft.card.adaptive",
+                                    "contentUrl": null,
+                                    "content": {
+                                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                                        "type": "AdaptiveCard",
+                                        "version": "1.5",
+                                        "body": [
+                                            {
+                                                "type": "TextBlock",
+                                                "wrap": true,
+                                                "style": "heading",
+                                                "text": "Build Passed",
+                                                "weight": "bolder",
+                                                "size": "large"
+                                            },
+                                            {
+                                                "type": "TextBlock",
+                                                "text": "All checks succeeded.",
+                                                "spacing": null,
+                                                "separator": null,
+                                                "horizontalAlignment": null,
+                                                "maxLines": null,
+                                                "style": null,
+                                                "fontType": null,
+                                                "size": null,
+                                                "weight": null,
+                                                "isSubtle": null,
+                                                "color": null,
+                                                "wrap": true
+                                            }
+                                        ],
+                                        "actions": []
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}
