@@ -1,0 +1,139 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "laravel-notification-channels/microsoft-teams"
+version = "2.2.2"
+commit = "ded5e6d8a2666d322ace54a5a2f4c33a07e491ab"
+license = "MIT"
+url = "https://github.com/laravel-notification-channels/microsoft-teams"
+
+[environment]
+# The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
+image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
+php = "8.4"
+
+[environment.packages]
+"laravel-notification-channels/microsoft-teams" = "v2.2.2"
+
+[regenerate]
+setup = "install-php-extensions @composer >/dev/null"
+command = "conformance/generate.sh"
+outputs = ["conformance/fixtures"]
+
+[fixtures]
+count = 0
+source = "self"
+
+[parity]
+level = "partial"
+verified = 2026-12-14
+
+[[ability]]
+id = "card.create"
+upstream = "MicrosoftTeamsAdaptiveCard::create() and constructor default Adaptive Card 1.5 message envelope"
+status = "planned"
+core = true
+
+[[ability]]
+id = "card.title"
+upstream = "MicrosoftTeamsAdaptiveCard::title($title) setting body[0] heading TextBlock"
+status = "planned"
+core = true
+
+[[ability]]
+id = "card.full_width"
+upstream = "MicrosoftTeamsAdaptiveCard::fullWidth() setting content.msteams.width = Full"
+status = "planned"
+core = true
+
+[[ability]]
+id = "card.to"
+upstream = "MicrosoftTeamsAdaptiveCard::to(?string $webhookUrl), getWebhookUrl(), and toNotGiven()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "card.content"
+upstream = "MicrosoftTeamsAdaptiveCard::content(array $contentBlocks) appending content blocks to body"
+status = "planned"
+core = true
+
+[[ability]]
+id = "card.actions"
+upstream = "MicrosoftTeamsAdaptiveCard::actions(array $actions) appending actions to card actions"
+status = "planned"
+core = true
+
+[[ability]]
+id = "card.to_array"
+upstream = "MicrosoftTeamsAdaptiveCard::toArray() full wire payload serialization"
+status = "planned"
+core = true
+
+[[ability]]
+id = "block.text_block"
+upstream = "ContentBlocks\\TextBlock builder methods and toArray() (default wrap = true)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "block.icon"
+upstream = "ContentBlocks\\Icon builder methods and toArray()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "block.fact"
+upstream = "ContentBlocks\\Fact builder methods (setTitle, setValue) and toArray()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "block.fact_set"
+upstream = "ContentBlocks\\FactSet builder methods (setFacts, setSpacing, setSeparator) and toArray()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "action.open_url"
+upstream = "Actions\\ActionOpenUrl builder methods (setTitle, setMode, setStyle, setUrl) and toArray()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.send"
+upstream = "MicrosoftTeams::send($url, $data) HTTP POST JSON delivery"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.missing_webhook"
+upstream = "CouldNotSendNotification::microsoftTeamsWebhookUrlMissing() when webhook URL is missing"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.http_error"
+upstream = "CouldNotSendNotification::microsoftTeamsRespondedWithAnError() on 4xx/5xx HTTP status"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.communication_error"
+upstream = "CouldNotSendNotification::couldNotCommunicateWithMicrosoftTeams() on transport failure"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.send"
+upstream = "MicrosoftTeamsChannel::send($notifiable, $notification) routing via card to() or notifiable route"
+status = "planned"
+core = true
+
+[[ability]]
+id = "provider.registration"
+upstream = "MicrosoftTeamsServiceProvider registering microsoftTeams channel and client service"
+status = "planned"
+core = true
