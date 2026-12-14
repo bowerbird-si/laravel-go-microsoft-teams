@@ -4,21 +4,18 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-microsoft-teams/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-microsoft-teams/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2037%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Go port of [`laravel-notification-channels/microsoft-teams`](https://github.com/laravel-notification-channels/microsoft-teams): microsoft Teams Adaptive Card webhook notification channel for Go and Laravel for Go. Community package, not affiliated with Laravel.
+Go port of [`laravel-notification-channels/microsoft-teams`](https://github.com/laravel-notification-channels/microsoft-teams) 2.2.2: Microsoft Teams Adaptive Card webhook notification channel for Go and Laravel for Go.
 
-It aims to produce the same output as the PHP package on Laravel for Go, and is tested against fixtures
-that PHP itself generates.
-
-**Status:** in development, not released yet.
+The module has three packages. The root `microsoftteams` package imports only the Go standard library: it builds PHP-compatible Adaptive Card 1.5 payloads (`AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, `ActionOpenUrl`), validates and redacts Incoming Webhook and Power Automate Workflows URLs, rejects HTTP redirects, and sanitizes peer error responses. `laravelmicrosoftteams` adds the `"microsoftTeams"` Laravel for Go v0.3.0 notification channel, `TEAMS_*` configuration, queue-safe named webhook routing, and `Service`. `microsoftteamstest` provides an in-memory fake for tests.
 
 ## Quick start
 
-```sh
+```shellscript
 go get github.com/bowerbird-si/laravel-go-microsoft-teams
 ```
 
 ```go
-package microsoftteams_test
+package main
 
 import (
 	"fmt"
@@ -26,14 +23,38 @@ import (
 	"github.com/bowerbird-si/laravel-go-microsoft-teams"
 )
 
-// The quick start: the README shows this example, and CI runs it.
-func Example() {
-	fmt.Println(microsoftteams.Version != "")
-	// Output: true
+func main() {
+	card := microsoftteams.NewAdaptiveCard().
+		Title("Build complete").
+		Content(microsoftteams.NewTextBlock().SetText("All checks passed")).
+		Actions(microsoftteams.NewActionOpenUrl().
+			SetTitle("View build").
+			SetURL("https://example.com/builds/42"))
+
+	fmt.Println(card.ToPayload()["type"])
 }
 ```
 
-The same code is in [`example_test.go`](example_test.go); CI compiles it, and runs it when it has an `// Output:` line.
+This matches [`example_test.go`](example_test.go); CI compiles and runs it.
+
+In a Laravel for Go application, register `laravelmicrosoftteams.New()`, configure default or named webhooks, and deliver cards through `notification.Send`:
+
+```go
+app, err := laravel.New(laravel.Options{
+	Env: config.NewEnv(map[string]string{"APP_ENV": "testing"}),
+	Packages: []laravel.Package{laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
+		cfg.SetWebhook("alerts", "https://webhook.example.test/alerts")
+	})},
+})
+// ...
+card := microsoftteams.Create().Title("Build finished")
+recipient := notification.Routes{
+	laravelmicrosoftteams.ChannelName: laravelmicrosoftteams.NamedRoute("alerts"),
+}
+err = notification.Send(ctx, alertNotification, any(recipient))
+```
+
+This matches [`laravelmicrosoftteams/example_test.go`](laravelmicrosoftteams/example_test.go). Set `TEAMS_WEBHOOK_URL` or named webhook URLs to send real notifications.
 
 ## PHP parity
 
@@ -49,13 +70,26 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Differences from PHP
 
-- HTTP errors keep the status code and expose only recognized, safe response descriptions.
-- Transport errors use fixed diagnostics to keep webhook credentials out of error messages.
-- PHP skips delivery when `toMicrosoftTeams()` returns a non-card value. In Go, omit the Adaptive Card from `notification.Messages.Channels` to skip the typed Teams channel.
+Every deliberate difference is recorded in [`parity.toml`](parity.toml) and detailed in [Migrating from PHP](docs/migrating-from-php.md):
+
+- **HTTP error descriptions (`client.http_error`):** `*microsoftteams.HTTPError` preserves the HTTP status code and exposes only recognized, safe error phrases from the response body (`WithheldDescription` otherwise), keeping webhook credentials out of error strings.
+- **Transport diagnostics (`client.communication_error`):** `*microsoftteams.CommunicationError` exposes fixed transport diagnostics (`request timed out`, `request canceled`, `connection refused`, `HTTP transport error`) and unwraps `context.Canceled` or `context.DeadlineExceeded`, keeping raw URLs out of error strings.
+- **Skipping non-card notifications (`channel.skip_non_card`):** Go's `notification.NewChannel` is statically typed to `microsoftteams.AdaptiveCard`. Omit the card from `notification.Messages.Channels` when a recipient should skip the `"microsoftTeams"` channel.
+- **Webhook URL validation and redaction:** `ParseWebhookURL` requires `https://` (or `http://` strictly on numeric loopback IPs `127.0.0.0/8` or `::1`), rejects userinfo, fragments, control characters, backslashes, and `.`/`..` path segments, redacts paths and query strings across formatting/logging/JSON, and refuses HTTP redirects.
+- **Queue-safe named routes:** `Route.MarshalJSON()` refuses raw `WebhookRoute` values and `AdaptiveCard.MarshalJSON()` omits `To(...)`. Register channels via `TEAMS_WEBHOOK_URL` or `Config.SetWebhook` and route queued notifications with `NamedRoute` or `DefaultRoute`.
 
 ## Installation and configuration
 
-See the [guide](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/main/docs/index.md).
+Install the module, register `laravelmicrosoftteams.New()` in `bootstrap/app.go`, and configure:
+
+| Variable | What | Default |
+| --- | --- | --- |
+| `TEAMS_WEBHOOK_URL` | Default Microsoft Teams webhook URL for `DefaultRoute()` and `SendDefault`. | none |
+| `TEAMS_ALLOWED_HOSTS` | Comma-separated hostnames or suffixes restricting outbound POST requests. | unrestricted (`https://` and loopback `http://`) |
+| `TEAMS_TIMEOUT` | Per-request HTTP timeout (Go duration such as `30s`, or positive integer seconds `30`). | `30s` |
+| `TEAMS_CONNECT_TIMEOUT` | TCP dial and TLS handshake timeout (duration or positive integer seconds). | `10s` |
+
+See [Getting started](docs/getting-started.md), [Configuration](docs/configuration.md), [Cookbook](docs/cookbook.md), and [Security](docs/security.md).
 
 ## Compatibility
 
@@ -66,7 +100,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-33 tests · 37 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
+34 tests · 37 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
@@ -77,14 +111,11 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/
 
 ## Contributing
 
-Issues and pull requests are welcome, of any size: bug reports, failing test cases, docs fixes, new
-features. Contributions written with AI coding agents are welcome too; please say what you checked. Run
-`scripts/kit ci` before opening a pull request, and see [CONTRIBUTING.md](CONTRIBUTING.md). If you aren't
-sure, open an issue first.
+Issues and pull requests are welcome, of any size: bug reports, failing test cases, docs fixes, and features. Contributions written with AI coding agents are welcome too; please say what you checked. Run `scripts/kit ci` before opening a pull request, and see [CONTRIBUTING.md](CONTRIBUTING.md). If you are unsure, open an issue first.
 
 ## Credits
 
-Based on [laravel-notification-channels/microsoft-teams](https://github.com/laravel-notification-channels/microsoft-teams). Its licence notice is in [NOTICE](NOTICE).
+Based on [`laravel-notification-channels/microsoft-teams`](https://github.com/laravel-notification-channels/microsoft-teams) 2.2.2 (MIT). Its licence notice is kept in [NOTICE](NOTICE).
 
 ## Status and licence
 

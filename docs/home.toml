@@ -1,0 +1,71 @@
+tagline = "Microsoft Teams Adaptive Card notification channel for Go and Laravel for Go"
+lead = "Go port of `laravel-notification-channels/microsoft-teams` 2.2.2, verified against 37 shared PHP 8.5 fixtures. Includes a standard-library-only Adaptive Card 1.5 builder and hardened webhook client, a Laravel for Go v0.3.0 channel with queue-safe named routing, and an in-memory test fake."
+install = "go get github.com/bowerbird-si/laravel-go-microsoft-teams"
+
+[[feature]]
+title = "Standard-library core"
+text = "The root `microsoftteams` package and `microsoftteamstest` import only the Go standard library and build on 32-bit `GOARCH=386`. Use them standalone or with Laravel for Go."
+
+[[feature]]
+title = "Adaptive Card 1.5 builders"
+text = "Immutable `AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, and `ActionOpenUrl` builders produce exact PHP v2.2.2 wire JSON, including `FullWidth` and `Title` placement."
+
+[[feature]]
+title = "Workflows and Incoming Webhooks"
+text = "`ParseWebhookURL` validates legacy Incoming Webhooks and Power Automate Workflows query signatures while keeping full URLs redacted across logs, formatting, and JSON."
+
+[[feature]]
+title = "Queue-safe Laravel routing"
+text = "`laravelmicrosoftteams` registers the `microsoftTeams` channel and resolves `NamedRoute` and `DefaultRoute` from configuration so raw webhook secrets never enter queue storage."
+
+[[feature]]
+title = "SSRF and redirect hardening"
+text = "Rejects HTTP redirects, caps response reads at 1 MiB, sanitizes peer errors fail-closed, and offers `WithDefaultTeamsHosts` and `TEAMS_ALLOWED_HOSTS` domain allowlists."
+
+[[feature]]
+title = "In-memory testing fake"
+text = "`microsoftteamstest.New()` and `laravelmicrosoftteams.Fake(client)` capture deliveries with no network calls, and `APP_ENV=production` refuses test fakes."
+
+[[example]]
+title = "Build an Adaptive Card"
+text = "Compose a heading, text block, fact set, and open-URL button with exact PHP v2.2.2 wire JSON."
+lang = "go"
+code = '''
+card := microsoftteams.NewAdaptiveCard().
+	Title("Build complete").
+	Content(microsoftteams.NewTextBlock().SetText("All checks passed")).
+	Actions(microsoftteams.NewActionOpenUrl().
+		SetTitle("View build").
+		SetURL("https://example.com/builds/42"))
+
+payload := card.ToPayload()
+'''
+
+[[example]]
+title = "Route via named webhooks in Laravel"
+text = "Register `laravelmicrosoftteams.New()` with named webhooks and deliver through `notification.Send`."
+lang = "go"
+code = '''
+opts := laravel.Options{
+	Packages: []laravel.Package{
+		laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
+			cfg.SetWebhook("alerts", os.Getenv("TEAMS_ALERTS_WEBHOOK_URL"))
+		}),
+	},
+}
+
+recipient := notification.Routes{
+	laravelmicrosoftteams.ChannelName: laravelmicrosoftteams.NamedRoute("alerts"),
+}
+err := notification.Send(ctx, alertNotification, any(recipient))
+'''
+
+[[example]]
+title = "Test without a live webhook"
+text = "Install the in-memory fake in `APP_ENV=testing` and assert on captured deliveries."
+lang = "go"
+code = '''
+fake := laravelmicrosoftteams.Fake(client)
+err := notification.Send(client.Context(), alertNotification, recipient)
+fake.AssertSentCount(t, 1)
+'''
