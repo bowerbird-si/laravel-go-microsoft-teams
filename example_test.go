@@ -6,8 +6,14 @@ import (
 	"github.com/bowerbird-si/laravel-go-microsoft-teams"
 )
 
-// The quick start: the README shows this example, and CI runs it.
 func Example() {
-	fmt.Println(microsoftteams.Version != "")
-	// Output: true
+	card := microsoftteams.NewAdaptiveCard().
+		Title("Build complete").
+		Content(microsoftteams.NewTextBlock().SetText("All checks passed")).
+		Actions(microsoftteams.NewActionOpenUrl().
+			SetTitle("View build").
+			SetURL("https://example.com/builds/42"))
+
+	fmt.Println(card.ToPayload()["type"])
+	// Output: message
 }

@@ -66,10 +66,13 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-2 tests · 0 PHP fixtures (counted by `kit readme`)
+21 tests · 0 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
+## Related packages
+
+- [`laravel-rust-microsoft-teams`](https://github.com/bowerbird-si/laravel-rust-microsoft-teams): the Rust version of this package.
 <!-- /kit:related -->
 
 ## Contributing
