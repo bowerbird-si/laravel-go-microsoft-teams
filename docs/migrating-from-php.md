@@ -86,12 +86,10 @@ card := microsoftteams.Create().
 
 The parity matrix tracks the following differences as `diverged`. [Parity matrix](../parity.toml)
 
-1. **HTTP error descriptions (`client.http_error`):** `*microsoftteams.HTTPError` preserves the HTTP status code and exposes only recognized, safe error phrases from the response body (`WithheldDescription` otherwise), keeping webhook credentials out of error strings.
-2. **Transport error diagnostics (`client.communication_error`):** `*microsoftteams.CommunicationError` exposes fixed transport diagnostics (`request timed out`, `request canceled`, `connection refused`, `HTTP transport error`) and unwraps `context.Canceled` or `context.DeadlineExceeded`, keeping raw URLs out of error strings.
+1. **Custom elements (`card.custom_elements`):** PHP accepts application-defined objects implementing `toArray()` in `content()` and `actions()`. Go provides built-in elements through sealed `ContentBlock` and `Action` interfaces. Use `Client.SendRaw` for custom payloads.
+2. **Redirects and error filtering (`client.redirect_and_error_filtering`):** Go rejects every HTTP `3xx` response (including `304`) without following `Location`, caps response reads at 1 MiB, exposes only recognized safe phrases in `*microsoftteams.HTTPError` (`WithheldDescription` otherwise), and exposes fixed transport diagnostics in `*microsoftteams.CommunicationError` to keep webhook credentials out of error strings.
 3. **Skipping non-card notifications (`channel.skip_non_card`):** Go's `notification.NewChannel` is statically typed to `microsoftteams.AdaptiveCard`. To skip delivery for a recipient, omit the card from `notification.Messages.Channels` in your notification's `Messages` method.
-
-4. **Custom elements (`card.custom_elements`):** PHP accepts application-defined objects implementing `toArray()` in `content()` and `actions()`. Go provides built-in elements through sealed `ContentBlock` and `Action` interfaces. Use `Client.SendRaw` for custom payloads.
-5. **Redirect rejection (`client.redirect_rejection`):** PHP's `Http::post()->throw()` throws on HTTP `4xx` and `5xx`. Go rejects every `3xx` response, including `304`, without following `Location`.
+4. **Framework channel routing (`channel.framework_routing`):** Laravel for Go registers the typed `"microsoftTeams"` channel and `*laravelmicrosoftteams.Service` singleton via `laravelmicrosoftteams.New(...)`, resolves `Route` via `Notifiable.MicrosoftTeamsRoute()` or `FromCard()` without a notification parameter, and returns `error` instead of an HTTP response.
 
 ## Migration traps
 

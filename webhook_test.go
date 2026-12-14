@@ -184,7 +184,7 @@ func TestErrorFormattingRedactsMutatedFields(t *testing.T) {
 		}
 		for _, formatted := range []string{
 			value.Error(), value.String(), value.GoString(), value.LogValue().String(),
-			fmt.Sprintf("%#+v", value), fmt.Sprintf("%s", value),
+			fmt.Sprintf("%#+v", value), fmt.Sprintf("%v", value),
 			fmt.Sprintf("%x", value), string(wire),
 		} {
 			if strings.Contains(formatted, "synthetic-") || strings.Contains(formatted, "example.test") {

@@ -13,7 +13,7 @@ url = "https://github.com/laravel-notification-channels/microsoft-teams"
 # Shared fixtures owned by laravel-rust-microsoft-teams. `scripts/kit parity sync`
 # copies them into `path` and updates `count`; the owner's ability ids are shared.
 count = 37
-source = "github.com/bowerbird-si/laravel-rust-microsoft-teams@fe01947562c39467007285a39c0e748501b83af1:conformance/fixtures"
+source = "github.com/bowerbird-si/laravel-rust-microsoft-teams@13ebac8d664fc9edbd3338b250a5324805895462:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
@@ -186,9 +186,8 @@ tests = [
 [[ability]]
 id = "client.http_error"
 upstream = "CouldNotSendNotification::microsoftTeamsRespondedWithAnError() on 4xx/5xx responses"
-status = "diverged"
+status = "covered"
 core = true
-reason = "Go keeps the HTTP status and permits only recognized, safe descriptions from the response body to protect webhook credentials."
 tests = [
   "conformance_client_test.go::TestConformanceClientMatchPHP",
   "testdata/conformance/client.json#client:error:http-400-bad-request",
@@ -201,9 +200,8 @@ tests = [
 [[ability]]
 id = "client.communication_error"
 upstream = "CouldNotSendNotification::couldNotCommunicateWithMicrosoftTeams() on transport failures"
-status = "diverged"
+status = "covered"
 core = true
-reason = "Go exposes fixed transport diagnostics to keep webhook credentials out of errors."
 tests = [
   "conformance_client_test.go::TestConformanceClientMatchPHP",
   "testdata/conformance/client.json#client:error:communication-connect",
@@ -279,9 +277,23 @@ tests = [
 ]
 
 [[ability]]
-id = "client.redirect_rejection"
-upstream = "MicrosoftTeams::send() uses Http::post()->throw(), which throws on 4xx and 5xx responses"
+id = "client.redirect_and_error_filtering"
+upstream = "MicrosoftTeams::send() passes through 3xx responses and includes raw HTTP or transport exception text"
 status = "diverged"
 core = false
-reason = "Go rejects every 3xx response, including 304, without following Location."
-tests = ["client_test.go::TestClientRejectsRedirects"]
+reason = "Go rejects every 3xx response (including 304) without following Location, caps response reads at 1 MiB, permits only recognized safe phrases in HTTPError, and exposes fixed transport diagnostics in CommunicationError to protect webhook credentials."
+tests = [
+  "client_test.go::TestClientRejectsRedirects",
+  "conformance_client_test.go::TestConformanceClientMatchPHP",
+]
+
+[[ability]]
+id = "channel.framework_routing"
+upstream = "PHP builds the card before calling routeNotificationFor('microsoftTeams', $notification), binds via Notification::extend, and returns ResponseInterface|null"
+status = "diverged"
+core = false
+reason = "Laravel for Go registers the typed 'microsoftTeams' channel and Service singleton via laravelmicrosoftteams.Package, resolves Route via Notifiable.MicrosoftTeamsRoute() or FromCard() without a notification parameter, and returns error rather than an HTTP response."
+tests = [
+  "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
+  "laravelmicrosoftteams/laravelmicrosoftteams_test.go::TestConfigEnvironment",
+]

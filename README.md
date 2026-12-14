@@ -97,7 +97,7 @@ Follows [laravel-notification-channels/microsoft-teams](https://github.com/larav
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 23 | 18 | 5 | 0 | 37 | 2026-12-14 |
+| full | 24 | 20 | 4 | 0 | 37 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -106,11 +106,10 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 Every deliberate difference is recorded in [`parity.toml`](parity.toml) and detailed in [Migrating from PHP](docs/migrating-from-php.md).
 
-- **HTTP error descriptions (`client.http_error`):** `*microsoftteams.HTTPError` preserves the HTTP status code and exposes only recognized, safe error phrases from the response body (`WithheldDescription` otherwise), keeping webhook credentials out of error strings.
-- **Transport diagnostics (`client.communication_error`):** `*microsoftteams.CommunicationError` exposes fixed transport diagnostics (`request timed out`, `request canceled`, `connection refused`, `HTTP transport error`) and unwraps `context.Canceled` or `context.DeadlineExceeded`, keeping raw URLs out of error strings.
+- **Custom card elements (`card.custom_elements`):** PHP accepts application-defined `toArray()` objects in card content and actions. Go exposes built-in elements through sealed `ContentBlock` and `Action` interfaces. Use `Client.SendRaw` for custom payloads.
+- **Redirects and error filtering (`client.redirect_and_error_filtering`):** Go rejects every HTTP `3xx` response (including `304`) without following `Location`, caps response reads at 1 MiB, preserves only recognized safe phrases in `*microsoftteams.HTTPError` (`WithheldDescription` otherwise), and exposes fixed transport diagnostics in `*microsoftteams.CommunicationError` to protect webhook credentials.
 - **Skipping non-card notifications (`channel.skip_non_card`):** Go's `notification.NewChannel` is statically typed to `microsoftteams.AdaptiveCard`. Omit the card from `notification.Messages.Channels` when a recipient should skip the `"microsoftTeams"` channel.
-- **Custom card elements (`card.custom_elements`).** PHP accepts application-defined `toArray()` objects in card content and actions. Go exposes built-in elements through sealed `ContentBlock` and `Action` interfaces. Use `Client.SendRaw` for custom payloads.
-- **Redirect rejection (`client.redirect_rejection`).** Go rejects every HTTP `3xx` response, including `304`, without following `Location`. PHP's `Http::post()->throw()` throws on `4xx` and `5xx`.
+- **Framework channel routing (`channel.framework_routing`):** Laravel for Go registers the typed `"microsoftTeams"` channel and `*laravelmicrosoftteams.Service` singleton via `laravelmicrosoftteams.New(...)`, resolves `Route` via `Notifiable.MicrosoftTeamsRoute()` or `FromCard()` without a notification argument, and returns `error` instead of an HTTP response.
 - **Webhook URL validation and redaction:** `ParseWebhookURL` requires `https://` (or `http://` strictly on numeric loopback IPs `127.0.0.0/8` or `::1`), rejects userinfo, fragments, control characters, backslashes, and `.`/`..` path segments, redacts paths and query strings across formatting/logging/JSON.
 - **Queue-safe named routes:** `Route.MarshalJSON()` refuses raw `WebhookRoute` values and `AdaptiveCard.MarshalJSON()` refuses cards with explicit destinations. For queued delivery, build cards without `To(...)` and use a configured `NamedRoute` or `DefaultRoute`. Use `ToJSON()` for wire JSON.
 
