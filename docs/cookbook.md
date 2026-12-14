@@ -121,11 +121,11 @@ err := notification.Send(ctx, incidentNotice{
 }))
 ```
 
-**How it works and pitfalls:** `card.To(...)` takes precedence over any route returned by the recipient, matching PHP's `MicrosoftTeamsChannel::send()`. Because `AdaptiveCard.MarshalJSON()` omits `To(...)`, use `NamedRoute` or `DefaultRoute` instead for queued notifications.
+**How it works and pitfalls:** `card.To(...)` takes precedence over any route returned by the recipient, matching PHP's `MicrosoftTeamsChannel::send()`. For queued notifications, use `NamedRoute` or `DefaultRoute` with a card that has no destination override. `AdaptiveCard.MarshalJSON()` rejects cards with `To(...)`.
 
 ## Restrict outbound webhooks to Microsoft domains
 
-**Goal:** Prevent server-side request forgery by allowing outbound POST requests only to official Microsoft Teams and Power Automate webhook domains.
+Restrict outbound webhook hostnames to Microsoft Teams and Power Automate domains before dialing.
 
 **Setup:** Pass `microsoftteams.WithDefaultTeamsHosts()` to `NewClient` or set `TEAMS_ALLOWED_HOSTS` in Laravel configuration.
 
@@ -144,4 +144,4 @@ if errors.Is(err, microsoftteams.ErrDisallowedHost) {
 }
 ```
 
-**How it works and pitfalls:** `WithDefaultTeamsHosts()` permits `webhook.office.com`, `outlook.office.com`, `logic.azure.com`, `api.powerplatform.com`, `webhook.office365.us`, and `logic.azure.us` (including subdomains at label boundaries). Host allowlists check the URL hostname before dialing; combine them with egress firewall rules when DNS answers are untrusted.
+**How it works and pitfalls:** `WithDefaultTeamsHosts()` permits `webhook.office.com`, `outlook.office.com`, `logic.azure.com`, `api.powerplatform.com`, `webhook.office365.us`, and `logic.azure.us` (including subdomains at label boundaries). Host allowlists restrict outbound webhook hostnames before dialing. Use network egress controls when DNS or proxies may be untrusted.

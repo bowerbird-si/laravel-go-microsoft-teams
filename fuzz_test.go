@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func FuzzParseWebhookURL(f *testing.F) {
@@ -36,12 +39,21 @@ func FuzzParseWebhookURL(f *testing.F) {
 
 func FuzzRedactWebhookURL(f *testing.F) {
 	webhook, _ := ParseWebhookURL(workflow)
-	f.Add("before ", " after")
-	f.Add("Post ", "")
-	f.Fuzz(func(t *testing.T, prefix, suffix string) {
-		got := RedactWebhookURL(prefix+workflow+suffix, webhook)
-		if strings.Contains(got, "synthetic-path") || strings.Contains(got, "synthetic-signature") {
+	inputs := []string{
+		workflow, url.QueryEscape(workflow), "synthetic-path", "ic-signa",
+		"%2573%2569%2567%256e%2561%2574%2575%2572%2565",
+	}
+	for i := range inputs {
+		f.Add("before ", " after", uint8(i))
+	}
+	f.Fuzz(func(t *testing.T, prefix, suffix string, index uint8) {
+		raw := prefix + inputs[int(index)%len(inputs)] + suffix
+		got := RedactWebhookURL(raw, webhook)
+		if got != Redacted && (strings.Contains(got, workflow) || webhook.overlaps(got, false)) {
 			t.Fatal("credential was not redacted")
+		}
+		if int(index)%len(inputs) != 0 && got != Redacted {
+			t.Fatal("encoded or partial credential did not fail closed")
 		}
 	})
 }
@@ -49,10 +61,16 @@ func FuzzRedactWebhookURL(f *testing.F) {
 func FuzzAdaptiveCardJSONRoundTrip(f *testing.F) {
 	f.Add([]byte(emptyCardJSON))
 	f.Add([]byte(`{"type":"message"}`))
+	f.Add([]byte(strings.Replace(emptyCardJSON, `"body":[]`, `"body":[null]`, 1)))
+	f.Add([]byte(strings.Replace(emptyCardJSON, `"body":[]`, `"body":[{"data":`+
+		strings.Repeat("[", maxCardJSONDepth)+`0`+strings.Repeat("]", maxCardJSONDepth)+`}]`, 1)))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		var card AdaptiveCard
-		if err := json.Unmarshal(raw, &card); err != nil {
+		if err := card.UnmarshalJSON(raw); err != nil {
 			return
+		}
+		if len(raw) > MaxCardJSONBytes {
+			t.Fatal("oversized card accepted")
 		}
 		if card.HasWebhookURL() {
 			t.Fatal("wire payload restored a secret destination")
@@ -60,6 +78,10 @@ func FuzzAdaptiveCardJSONRoundTrip(f *testing.F) {
 		wire, err := json.Marshal(card)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if len(wire) > MaxCardJSONBytes {
+			// JSON re-encoding can expand characters through escaping.
+			return
 		}
 		var again AdaptiveCard
 		if err := json.Unmarshal(wire, &again); err != nil {
@@ -84,6 +106,36 @@ func FuzzSanitizePeerMessage(f *testing.F) {
 		}
 		if got := SanitizePeerMessage(raw+" synthetic-signature", webhook); got != WithheldDescription {
 			t.Fatal("reflected signature was accepted")
+		}
+	})
+}
+
+func FuzzPeerMessage(f *testing.F) {
+	webhook, _ := ParseWebhookURL(workflow)
+	for _, seed := range []string{
+		"Bad Request", workflow, `{"message":"synthetic-path"}`,
+		`{"error":{"message":"synthetic-signature"}}`, string([]byte{0xff, 0}),
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(t *testing.T, body []byte) {
+		got := SanitizePeerMessage(peerMessage(body), webhook)
+		if strings.Contains(got, "synthetic-path") || strings.Contains(got, "synthetic-signature") ||
+			got != WithheldDescription && webhook.overlaps(got, true) {
+			t.Fatal("peer body exposed webhook material")
+		}
+	})
+}
+
+func FuzzRetryAfter(f *testing.F) {
+	now := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	for _, seed := range []string{"", "-1", "0", "120", "9999999999999999999", now.Format(http.TimeFormat)} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, raw string) {
+		delay, ok := retryAfter(raw, now)
+		if delay < 0 || delay > 24*time.Hour || !ok && delay != 0 {
+			t.Fatalf("invalid Retry-After result: %v, %t", delay, ok)
 		}
 	})
 }

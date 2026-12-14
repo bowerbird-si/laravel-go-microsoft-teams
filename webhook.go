@@ -175,24 +175,31 @@ const WithheldDescription = "error description withheld"
 
 const withheldTransport = "transport error (details withheld)"
 
-// RedactWebhookURL replaces the known webhook URL and suppresses text containing
-// any of its credential-bearing path segments or query values.
+const maxRedactionDecodeRounds = 5
+
+// RedactWebhookURL provides best-effort credential redaction for trusted
+// diagnostic formatting. Use [SanitizePeerMessage] or [SanitizeTransportMessage]
+// to extract fixed diagnostics from untrusted peer text.
 func RedactWebhookURL(text string, webhook WebhookURL) string {
 	if webhook.IsZero() {
 		return text
 	}
 	result := strings.ReplaceAll(text, webhook.ExposeURL(), Redacted)
-	if result == Redacted {
-		return result
+	current := result
+	for range maxRedactionDecodeRounds {
+		if webhook.overlaps(current, false) {
+			return Redacted
+		}
+		decoded, err := url.QueryUnescape(current)
+		if err != nil {
+			return Redacted
+		}
+		if decoded == current {
+			return result
+		}
+		current = decoded
 	}
-	if webhook.overlaps(result, false) {
-		return Redacted
-	}
-	decoded, err := url.QueryUnescape(result)
-	if err != nil || decoded != result && webhook.overlaps(decoded, false) {
-		return Redacted
-	}
-	return result
+	return Redacted
 }
 
 func (u WebhookURL) overlaps(text string, checkFragments bool) bool {
@@ -209,9 +216,23 @@ func (u WebhookURL) overlaps(text string, checkFragments bool) bool {
 	if overlaps(u.state.raw) || overlaps(u.state.parsed.RawQuery) {
 		return true
 	}
+
+	overlapsValue := func(value string, unescape func(string) (string, error)) bool {
+		for range maxRedactionDecodeRounds + 1 {
+			if overlaps(value) || overlapsCredentialFragment(text, value) {
+				return true
+			}
+			decoded, err := unescape(value)
+			if err != nil || decoded == value {
+				break
+			}
+			value = decoded
+		}
+		return false
+	}
 	for _, path := range []string{u.state.parsed.EscapedPath(), u.state.parsed.Path} {
 		for part := range strings.SplitSeq(path, "/") {
-			if overlaps(part) {
+			if overlapsValue(part, url.PathUnescape) {
 				return true
 			}
 		}
@@ -223,8 +244,25 @@ func (u WebhookURL) overlaps(text string, checkFragments bool) bool {
 		if !ok {
 			value = field
 		}
-		decoded, _ := url.QueryUnescape(value)
-		if overlaps(value) || overlaps(decoded) {
+		if overlapsValue(value, url.QueryUnescape) {
+			return true
+		}
+	}
+	return false
+}
+
+func overlapsCredentialFragment(text, value string) bool {
+	value = strings.ToLower(value)
+	for _, token := range strings.FieldsFunc(value, func(r rune) bool {
+		return strings.ContainsRune("-_./=+:", r)
+	}) {
+		if len(token) >= 6 && strings.Contains(text, token) {
+			return true
+		}
+	}
+	const window = 8
+	for i := 0; i+window <= len(value); i++ {
+		if strings.Contains(text, value[i:i+window]) {
 			return true
 		}
 	}
@@ -238,18 +276,20 @@ func SanitizePeerMessage(raw string, webhook WebhookURL) string {
 		return WithheldDescription
 	}
 	for status := 400; status < 600; status++ {
-		if phrase := http.StatusText(status); phrase != "" && strings.EqualFold(raw, phrase) {
+		if phrase := http.StatusText(status); phrase != "" && strings.EqualFold(raw, phrase) && !webhook.overlaps(phrase, true) {
 			return phrase
 		}
 	}
-	switch strings.ToLower(raw) {
-	case "invalid webhook url", "invalid payload", "invalid request", "webhook not found",
-		"summary or text is required.", "bad payload received by generic incoming webhook.",
-		"microsoft teams endpoint returned http error 429":
-		return raw
-	default:
-		return WithheldDescription
+	for _, phrase := range [...]string{
+		"Invalid webhook URL", "Invalid payload", "Invalid request", "Webhook not found",
+		"Summary or Text is required.", "Bad payload received by generic incoming webhook.",
+		"Microsoft Teams endpoint returned HTTP error 429",
+	} {
+		if strings.EqualFold(raw, phrase) && !webhook.overlaps(phrase, true) {
+			return phrase
+		}
 	}
+	return WithheldDescription
 }
 
 // SanitizeTransportMessage preserves only fixed transport diagnostics that

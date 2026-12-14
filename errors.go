@@ -1,8 +1,10 @@
 package microsoftteams
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 )
 
@@ -68,6 +70,36 @@ func (e *HTTPError) Error() string {
 	return fmt.Sprintf("Microsoft Teams responded with an error `%d - %s`", e.StatusCode, description)
 }
 
+// String returns the safe HTTP error diagnostic.
+func (e *HTTPError) String() string { return e.Error() }
+
+// GoString returns the safe HTTP error diagnostic for Go-syntax formatting.
+func (e *HTTPError) GoString() string { return e.Error() }
+
+// Format writes the safe HTTP error diagnostic for every fmt verb.
+func (e *HTTPError) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte(e.Error())) }
+
+// LogValue returns the safe HTTP error diagnostic for structured logging.
+func (e *HTTPError) LogValue() slog.Value { return slog.StringValue(e.Error()) }
+
+// MarshalJSON encodes the status, sanitized description and bounded retry delay.
+func (e *HTTPError) MarshalJSON() ([]byte, error) {
+	safe := struct {
+		StatusCode    int
+		Description   string
+		RetryAfter    time.Duration
+		HasRetryAfter bool
+	}{
+		StatusCode:  e.StatusCode,
+		Description: SanitizePeerMessage(e.Description, WebhookURL{}),
+	}
+	if e.HasRetryAfter && e.RetryAfter >= 0 && e.RetryAfter <= maxRetryAfter {
+		safe.RetryAfter = e.RetryAfter
+		safe.HasRetryAfter = true
+	}
+	return json.Marshal(safe)
+}
+
 // Unwrap returns [ErrHTTPError].
 func (*HTTPError) Unwrap() error { return ErrHTTPError }
 
@@ -81,6 +113,23 @@ type CommunicationError struct {
 // Error formats the safe communication diagnostic.
 func (e *CommunicationError) Error() string {
 	return fmt.Sprintf("The communication with Microsoft Teams failed. `%s`", SanitizeTransportMessage(e.Message, WebhookURL{}))
+}
+
+// String returns the safe communication diagnostic.
+func (e *CommunicationError) String() string { return e.Error() }
+
+// GoString returns the safe communication diagnostic for Go-syntax formatting.
+func (e *CommunicationError) GoString() string { return e.Error() }
+
+// Format writes the safe communication diagnostic for every fmt verb.
+func (e *CommunicationError) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte(e.Error())) }
+
+// LogValue returns the safe communication diagnostic for structured logging.
+func (e *CommunicationError) LogValue() slog.Value { return slog.StringValue(e.Error()) }
+
+// MarshalJSON encodes the sanitized transport diagnostic.
+func (e *CommunicationError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct{ Message string }{SanitizeTransportMessage(e.Message, WebhookURL{})})
 }
 
 // Unwrap returns a context cancellation or deadline sentinel when available.

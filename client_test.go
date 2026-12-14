@@ -1,11 +1,15 @@
 package microsoftteams
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,6 +70,94 @@ func TestClientSend(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDefaultTransportDoesNotLogTrailingPeerBytes(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(originalOutput) })
+
+	const secret = "synthetic-webhook-token?sig=synthetic-signature"
+	served := make(chan error, 1)
+	go func() {
+		served <- func() error {
+			conn, err := listener.Accept()
+			if err != nil {
+				return err
+			}
+			defer conn.Close()
+			if err := conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+				return err
+			}
+			req, err := http.ReadRequest(bufio.NewReader(conn))
+			if err != nil {
+				return err
+			}
+			defer req.Body.Close()
+			if _, err := io.Copy(io.Discard, req.Body); err != nil {
+				return err
+			}
+			if _, err := io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK"+secret); err != nil {
+				return err
+			}
+			if !req.Close {
+				return errors.New("default transport left HTTP/1.1 connection eligible for reuse")
+			}
+			return nil
+		}()
+	}()
+	client := newTestClient(t, WithTimeout(5*time.Second))
+	result, err := client.SendURL(t.Context(), "http://"+listener.Addr().String()+"/"+secret, Create())
+	if err != nil || string(result.Body) != "OK" {
+		t.Fatalf("unexpected send result: %v, %v", result, err)
+	}
+	serverErr := <-served
+	log.SetOutput(originalOutput)
+	if serverErr != nil {
+		t.Error(serverErr)
+	}
+	if buf.Len() != 0 {
+		t.Error("default transport logged unsolicited peer bytes")
+	}
+}
+
+func TestClientSuppressesDuplicateRetryAfter(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Retry-After", "120")
+		w.Header().Add("Retry-After", "240")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+	_, err := newTestClient(t).SendURL(t.Context(), server.URL, Create())
+	var httpErr *HTTPError
+	if !errors.As(err, &httpErr) || httpErr.HasRetryAfter || httpErr.RetryAfter != 0 {
+		t.Fatalf("duplicate Retry-After headers produced a delay: %v", err)
+	}
+}
+
+func TestClientSendRawCustomElements(t *testing.T) {
+	payload := map[string]any{"type": "message", "attachments": []map[string]any{{
+		"content": map[string]any{
+			"body":    []map[string]any{{"type": "Container"}},
+			"actions": []map[string]any{{"type": "Action.Submit"}},
+		},
+	}}}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(w, r.Body)
+	}))
+	defer server.Close()
+	result, err := newTestClient(t).SendRawURL(t.Context(), server.URL, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertJSON(t, payload, string(result.Body))
 }
 
 func TestClientHTTPErrors(t *testing.T) {
@@ -189,8 +281,8 @@ func TestClientValidationAndHostOptions(t *testing.T) {
 			t.Errorf("host rule gave %v, want %v", err, tc.want)
 		}
 	}
-	defaults := newTestClient(t, WithDefaultTeamsHosts())
-	if len(defaults.state.hosts) != 6 || defaults.state.allows("example.test") {
+	defaults := newTestClient(t, WithHTTPClient(custom), WithDefaultTeamsHosts())
+	if _, err := defaults.SendURL(t.Context(), workflow, Create()); !errors.Is(err, ErrDisallowedHost) {
 		t.Fatal("unexpected default Teams host list")
 	}
 	for _, opt := range []ClientOption{

@@ -63,13 +63,28 @@ func Webhook(u microsoftteams.WebhookURL) Route {
 }
 
 // NamedRoute resolves a non-secret name such as "alerts" from [Config.Webhooks].
-// A blank name returns the zero route.
+// A blank name returns the zero route. Other names must be 1–64 ASCII letters,
+// digits, dots, underscores or hyphens, with no consecutive dots.
 func NamedRoute(name string) Route {
-	name = strings.TrimSpace(name)
-	if name == "" {
+	if strings.TrimSpace(name) == "" {
 		return Route{}
 	}
+	if !isValidWebhookName(name) {
+		return Route{kind: routeInvalid}
+	}
 	return Route{kind: routeNamed, name: name}
+}
+
+func isValidWebhookName(name string) bool {
+	if len(name) == 0 || len(name) > 64 || strings.Contains(name, "..") {
+		return false
+	}
+	for _, c := range name {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
 }
 
 // DefaultRoute resolves the destination from [Config.DefaultWebhookURL].
@@ -139,12 +154,15 @@ func (r Route) MarshalJSON() ([]byte, error) {
 	case routeFromCard:
 		return json.Marshal(storedRoute{Kind: "from_card"})
 	default:
-		return nil, errors.New("laravelmicrosoftteams: raw webhook URL routes cannot be JSON-serialized into queue payloads; use NamedRoute or DefaultRoute")
+		return nil, errors.New("laravelmicrosoftteams: explicit webhook URL and invalid routes cannot be JSON-serialized into queue payloads; use NamedRoute or DefaultRoute")
 	}
 }
 
 // UnmarshalJSON restores a route from Laravel queue JSON.
 func (r *Route) UnmarshalJSON(data []byte) error {
+	if len(data) > 1024 {
+		return errors.New("laravelmicrosoftteams: queued route JSON exceeds size limit")
+	}
 	var stored *storedRoute
 	if err := json.Unmarshal(data, &stored, json.RejectUnknownMembers(true)); err != nil {
 		return errors.New("laravelmicrosoftteams: invalid queued route JSON")
@@ -155,8 +173,8 @@ func (r *Route) UnmarshalJSON(data []byte) error {
 	}
 	switch stored.Kind {
 	case "named":
-		if named := NamedRoute(stored.Name); !named.IsZero() {
-			*r = named
+		if isValidWebhookName(stored.Name) {
+			*r = NamedRoute(stored.Name)
 			return nil
 		}
 	case "default":

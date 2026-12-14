@@ -51,7 +51,7 @@ type Client struct {
 type clientState struct {
 	https    *http.Client
 	loopback *http.Client
-	hosts    []hostRule
+	hosts    HostAllowlist
 }
 
 // ClientOption configures [NewClient].
@@ -61,7 +61,7 @@ type clientOptions struct {
 	httpClient     *http.Client
 	timeout        time.Duration
 	connectTimeout time.Duration
-	hosts          []hostRule
+	hosts          HostAllowlist
 }
 
 type hostRule struct {
@@ -125,30 +125,42 @@ func WithConnectTimeout(timeout time.Duration) ClientOption {
 func WithAllowedHosts(hosts ...string) ClientOption {
 	patterns := append([]string(nil), hosts...)
 	return func(o *clientOptions) error {
-		rules := make([]hostRule, 0, len(patterns))
-		for _, pattern := range patterns {
-			subdomainsOnly := strings.HasPrefix(pattern, ".") || strings.HasPrefix(pattern, "*.")
-			host := pattern
-			if strings.HasPrefix(pattern, "*.") {
-				host = strings.TrimPrefix(pattern, "*.")
-			} else {
-				host = strings.TrimPrefix(pattern, ".")
-			}
-			host = strings.ToLower(strings.TrimSuffix(host, "."))
-			if ip, ok := parseIP(host); ok && ip.Zone() == "" && !subdomainsOnly {
-				rules = append(rules, hostRule{host: ip.String(), ip: true})
-			} else if validHostname(host) && !strings.HasSuffix(host, ".") {
-				if _, ok := parseIP(host); ok {
-					return &WebhookURLError{reason: "invalid allowed host"}
-				}
-				rules = append(rules, hostRule{host: host, subdomainsOnly: subdomainsOnly})
-			} else {
-				return &WebhookURLError{reason: "invalid allowed host"}
-			}
-		}
-		o.hosts = rules
-		return nil
+		var err error
+		o.hosts, err = ParseAllowedHosts(patterns...)
+		return err
 	}
+}
+
+// HostAllowlist matches validated webhook destinations against host rules.
+// Its zero value allows any validated destination.
+type HostAllowlist struct {
+	rules []hostRule
+}
+
+// ParseAllowedHosts validates host patterns with the same syntax as [WithAllowedHosts].
+func ParseAllowedHosts(patterns ...string) (HostAllowlist, error) {
+	rules := make([]hostRule, 0, len(patterns))
+	for _, pattern := range patterns {
+		subdomainsOnly := strings.HasPrefix(pattern, ".") || strings.HasPrefix(pattern, "*.")
+		host := pattern
+		if strings.HasPrefix(pattern, "*.") {
+			host = strings.TrimPrefix(pattern, "*.")
+		} else {
+			host = strings.TrimPrefix(pattern, ".")
+		}
+		host = strings.ToLower(strings.TrimSuffix(host, "."))
+		if ip, ok := parseIP(host); ok && ip.Zone() == "" && !subdomainsOnly {
+			rules = append(rules, hostRule{host: ip.String(), ip: true})
+		} else if validHostname(host) && !strings.HasSuffix(host, ".") {
+			if _, ok := parseIP(host); ok {
+				return HostAllowlist{}, &WebhookURLError{reason: "invalid allowed host"}
+			}
+			rules = append(rules, hostRule{host: host, subdomainsOnly: subdomainsOnly})
+		} else {
+			return HostAllowlist{}, &WebhookURLError{reason: "invalid allowed host"}
+		}
+	}
+	return HostAllowlist{rules: rules}, nil
 }
 
 // WithDefaultTeamsHosts allows Microsoft Teams and Power Automate webhook domains.
@@ -176,8 +188,7 @@ func buildHTTPClient(opts clientOptions, loopback bool) *http.Client {
 				KeepAlive: 30 * time.Second,
 			}).DialContext,
 			ForceAttemptHTTP2:     true,
-			MaxIdleConns:          100,
-			IdleConnTimeout:       90 * time.Second,
+			DisableKeepAlives:     true, // Prevent the HTTP/1.1 idle reader from logging peer bytes.
 			TLSHandshakeTimeout:   opts.connectTimeout,
 			ExpectContinueTimeout: time.Second,
 			TLSClientConfig:       &tls.Config{MinVersion: tls.VersionTLS12},
@@ -254,7 +265,7 @@ func (c *Client) SendRaw(ctx context.Context, webhookURL WebhookURL, payload map
 	if c == nil || c.state == nil {
 		return nil, transportError(nil, webhookURL)
 	}
-	if !c.state.allows(webhookURL.Host()) {
+	if !c.state.hosts.Allows(webhookURL) {
 		return nil, &ValidationError{cause: ErrDisallowedHost}
 	}
 	if payload == nil {
@@ -291,7 +302,11 @@ func (c *Client) SendRaw(ctx context.Context, webhookURL WebhookURL, payload map
 		if err == nil && len(body) <= MaxResponseBytes {
 			description = SanitizePeerMessage(peerMessage(body), webhookURL)
 		}
-		delay, ok := retryAfter(resp.Header.Get("Retry-After"), time.Now())
+		var delay time.Duration
+		var ok bool
+		if values := resp.Header.Values("Retry-After"); len(values) == 1 {
+			delay, ok = retryAfter(values[0], time.Now())
+		}
 		return nil, &HTTPError{StatusCode: status, Description: description, RetryAfter: delay, HasRetryAfter: ok}
 	}
 	if status < 200 || status >= 300 {
@@ -306,17 +321,22 @@ func (c *Client) SendRaw(ctx context.Context, webhookURL WebhookURL, payload map
 	return &SendResult{StatusCode: status, Body: body}, nil
 }
 
-func (s *clientState) allows(host string) bool {
-	if len(s.hosts) == 0 {
+// Allows reports whether the validated webhook destination matches the configured rules.
+func (a HostAllowlist) Allows(webhook WebhookURL) bool {
+	if webhook.IsZero() {
+		return false
+	}
+	if len(a.rules) == 0 {
 		return true
 	}
+	host := webhook.Host()
 	ip, numeric := parseIP(host)
 	if numeric {
 		host = ip.String()
 	} else {
 		host = strings.ToLower(strings.TrimSuffix(host, "."))
 	}
-	for _, rule := range s.hosts {
+	for _, rule := range a.rules {
 		if rule.ip == numeric && !rule.subdomainsOnly && host == rule.host {
 			return true
 		}
@@ -357,8 +377,9 @@ func transportError(err error, webhook WebhookURL) error {
 	return &CommunicationError{Message: SanitizeTransportMessage(message, webhook), cause: cause}
 }
 
+const maxRetryAfter = 24 * time.Hour
+
 func retryAfter(raw string, now time.Time) (time.Duration, bool) {
-	const limit = 24 * time.Hour
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return 0, false
@@ -366,16 +387,16 @@ func retryAfter(raw string, now time.Time) (time.Duration, bool) {
 	if !strings.ContainsFunc(raw, func(r rune) bool { return r < '0' || r > '9' }) {
 		digits := strings.TrimLeft(raw, "0")
 		if len(digits) > 5 {
-			return limit, true
+			return maxRetryAfter, true
 		}
 		seconds, _ := strconv.Atoi(digits)
-		return min(time.Duration(seconds)*time.Second, limit), true
+		return min(time.Duration(seconds)*time.Second, maxRetryAfter), true
 	}
 	date, err := http.ParseTime(raw)
 	if err != nil {
 		return 0, false
 	}
-	return min(max(date.Sub(now), 0), limit), true
+	return min(max(date.Sub(now), 0), maxRetryAfter), true
 }
 
 // String returns a summary of the client without its transport configuration.

@@ -2,6 +2,7 @@ package microsoftteamstest_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -67,20 +68,25 @@ func TestFakeRecordsCardAndScriptedResults(t *testing.T) {
 	}
 }
 
+type privatePayload struct{ values []string }
+
+func (p *privatePayload) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]any{"values": p.values})
+}
+
 func TestFakeClonesNestedRawPayload(t *testing.T) {
 	var fake microsoftteamstest.Fake
 	target := endpoint(t)
-	type object struct{ Values []string }
-	nested := &object{Values: []string{"original"}}
-	collection := []any{map[string]*object{"nested": nested}}
+	nested := &privatePayload{values: []string{"original"}}
+	collection := []any{map[string]*privatePayload{"nested": nested}}
 	payload := map[string]any{"collection": collection}
 	if _, err := fake.SendRaw(context.Background(), target, payload); err != nil {
 		t.Fatal(err)
 	}
-	nested.Values[0] = "changed"
+	nested.values[0] = "changed"
 	for range 2 {
 		record := fake.Sent()[0]
-		values := record.Payload["collection"].([]any)[0].(map[string]*object)["nested"].Values
+		values := record.Payload["collection"].([]any)[0].(map[string]any)["nested"].(map[string]any)["values"].([]any)
 		if record.Card != nil || values[0] != "original" {
 			t.Fatalf("incorrect raw snapshot: %v", record)
 		}

@@ -307,7 +307,7 @@ func testConformanceCard(t *testing.T, fixture conformanceCase) {
 	}
 	if hasPayload {
 		expected := decodeConformance[map[string]json.RawMessage](t, fixture.Expected)
-		assertConformanceJSON(t, card, expected["payload"])
+		assertConformanceJSON(t, card.ToPayload(), expected["payload"])
 		result["payload"] = card.ToPayload()
 	}
 	assertConformanceJSON(t, result, fixture.Expected)

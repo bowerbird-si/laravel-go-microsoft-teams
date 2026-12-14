@@ -66,7 +66,7 @@ card := microsoftteams.Create().
 | `$card->toNotGiven()` | `card.ToNotGiven()` / `!card.HasWebhookURL()` |
 | `$card->content([...])` | `card.Content(blocks...)` / `card.AddContent(block)` |
 | `$card->actions([...])` | `card.Actions(actions...)` / `card.AddAction(action)` |
-| `$card->toArray()` | `card.ToPayload()` / `json.Marshal(card)` |
+| `$card->toArray()` | `card.ToPayload()` / `card.ToJSON()` |
 | `TextBlock::create()->set...()` | `microsoftteams.NewTextBlock().Set...()` |
 | `Icon::create()->set...()` | `microsoftteams.NewIcon().Set...()` |
 | `Fact::create()->setTitle()->setValue()` | `microsoftteams.NewFact().SetTitle().SetValue()` |
@@ -84,15 +84,19 @@ card := microsoftteams.Create().
 
 ## Deliberate differences from PHP
 
-Every deliberate difference is tracked as `diverged` in [`parity.toml`](../parity.toml):
+The parity matrix tracks the following differences as `diverged`. [Parity matrix](../parity.toml)
 
 1. **HTTP error descriptions (`client.http_error`):** `*microsoftteams.HTTPError` preserves the HTTP status code and exposes only recognized, safe error phrases from the response body (`WithheldDescription` otherwise), keeping webhook credentials out of error strings.
 2. **Transport error diagnostics (`client.communication_error`):** `*microsoftteams.CommunicationError` exposes fixed transport diagnostics (`request timed out`, `request canceled`, `connection refused`, `HTTP transport error`) and unwraps `context.Canceled` or `context.DeadlineExceeded`, keeping raw URLs out of error strings.
 3. **Skipping non-card notifications (`channel.skip_non_card`):** Go's `notification.NewChannel` is statically typed to `microsoftteams.AdaptiveCard`. To skip delivery for a recipient, omit the card from `notification.Messages.Channels` in your notification's `Messages` method.
 
+4. **Custom elements (`card.custom_elements`):** PHP accepts application-defined objects implementing `toArray()` in `content()` and `actions()`. Go provides built-in elements through sealed `ContentBlock` and `Action` interfaces. Use `Client.SendRaw` for custom payloads.
+5. **Redirect rejection (`client.redirect_rejection`):** PHP's `Http::post()->throw()` throws on HTTP `4xx` and `5xx`. Go rejects every `3xx` response, including `304`, without following `Location`.
+
 ## Migration traps
 
 - **Immutable builders:** Every Go builder method returns a new copy. Write `card = card.Title("...")`, not `card.Title("...")` with the return value discarded.
 - **`Title` overwrites `body[0]`:** Just like PHP, calling `Title` after `Content` replaces index 0 of `body`. Call `Title` first if you want a heading above content blocks.
-- **Queued notifications cannot serialize raw webhook URLs:** `Route.MarshalJSON()` rejects `WebhookRoute` and `AdaptiveCard.MarshalJSON()` omits `To(...)`. Register channels in `Config.SetWebhook` and return `NamedRoute("...")` or `DefaultRoute()` for queued notifications.
+- **Queued notifications use configured routes.** `Route.MarshalJSON()` rejects explicit URLs and `AdaptiveCard.MarshalJSON()` rejects cards with `To(...)` or `ToWebhook(...)`. Register destinations with `Config.SetWebhook` and use `NamedRoute` or `DefaultRoute` with cards that have no override. Names must be 1–64 ASCII letters, digits, dots, underscores or hyphens and cannot contain `..`. Card JSON decoding accepts up to `MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays.
 - **Webhook URL validation:** `ParseWebhookURL` requires `https://` (or `http://` strictly on numeric loopback IPs `127.0.0.0/8` or `::1`) and rejects `http://localhost`, userinfo, and fragments.
+- **HTTP transport defaults.** The default transport disables keep-alives, and the client suppresses retry delays when it sees duplicate `Retry-After` headers. The Laravel service applies its host allowlist to custom `Config.Sender` values during delivery. In-memory test fakes bypass the allowlist.

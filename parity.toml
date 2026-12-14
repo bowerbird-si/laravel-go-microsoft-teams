@@ -258,7 +258,7 @@ tests = [
 
 [[ability]]
 id = "provider.registration"
-upstream = "MicrosoftTeamsServiceProvider registering the 'microsoftTeams' channel, MicrosoftTeams service, and webhook config"
+upstream = "MicrosoftTeamsServiceProvider registering the 'microsoftTeams' channel and MicrosoftTeams client service"
 status = "covered"
 core = true
 tests = [
@@ -266,3 +266,22 @@ tests = [
   "laravelmicrosoftteams/conformance_channel_test.go::TestConformanceChannelMatchPHP",
   "testdata/conformance/channel.json#channel:send:from-notifiable-route",
 ]
+
+[[ability]]
+id = "card.custom_elements"
+upstream = "MicrosoftTeamsAdaptiveCard::content() and actions() accept application-defined objects implementing toArray()"
+status = "diverged"
+core = false
+reason = "Go uses sealed ContentBlock and Action interfaces for built-in Adaptive Card elements and offers Client.SendRaw for custom payloads."
+tests = [
+  "card_test.go::TestAdaptiveCardBuilders",
+  "client_test.go::TestClientSendRawCustomElements",
+]
+
+[[ability]]
+id = "client.redirect_rejection"
+upstream = "MicrosoftTeams::send() uses Http::post()->throw(), which throws on 4xx and 5xx responses"
+status = "diverged"
+core = false
+reason = "Go rejects every 3xx response, including 304, without following Location."
+tests = ["client_test.go::TestClientRejectsRedirects"]

@@ -13,7 +13,9 @@ Configure `laravelmicrosoftteams` through `TEAMS_*` environment variables, Go co
 | `TEAMS_TIMEOUT` | Per-request HTTP timeout. Accepts Go durations (`30s`) or positive integer seconds (`30`). | `30s` |
 | `TEAMS_CONNECT_TIMEOUT` | TCP dial and TLS handshake timeout. Accepts Go durations or positive integer seconds. | `10s` |
 
-Invalid environment values fail application boot during `Package.Register` without echoing secret webhook URLs.
+Invalid environment values fail application boot during `Package.Register` without echoing secret webhook URLs. A non-blank `TEAMS_ALLOWED_HOSTS` must contain valid host patterns with no empty entries.
+
+`Service.Send` and `Service.SendRaw` check the allowlist before calling a configured sender, including a custom `Config.Sender`. In-memory test fakes bypass the allowlist so tests can use synthetic domains. The default HTTP transport disables keep-alives. An HTTP error exposes a bounded retry delay only when the response has a single valid `Retry-After` header.
 
 ## Configure callbacks and named webhooks
 
@@ -35,6 +37,8 @@ pkg := laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
 })
 ```
 
+Names in `Config.SetWebhook`, `Config.Webhooks`, and `NamedRoute` must be 1–64 ASCII letters, digits, dots, underscores or hyphens and cannot contain `..`. Use names such as `ops.alerts` or `build-alerts`.
+
 `Config` redacts `DefaultWebhookURL` and every entry in `Webhooks` across `String`, `GoString`, `Format`, `LogValue`, `MarshalText`, and `MarshalJSON`.
 
 ## Routing notifications
@@ -51,7 +55,9 @@ The `"microsoftTeams"` channel (`laravelmicrosoftteams.Channel`) resolves destin
 
 ## Queued notifications
 
-When queuing notifications on `laravelmicrosoftteams.Channel`, use `NamedRoute` or `DefaultRoute` on the recipient. `Route.MarshalJSON()` refuses `WebhookRoute` and `Webhook` so raw webhook URL secrets are never written into queue storage, and `AdaptiveCard.MarshalJSON()` omits any `card.To(...)` URL.
+When queuing notifications on `laravelmicrosoftteams.Channel`, use `NamedRoute` or `DefaultRoute` on the recipient. `Route.MarshalJSON()` refuses `WebhookRoute` and `Webhook` so raw webhook URL secrets are never written into queue storage, and `AdaptiveCard.MarshalJSON()` rejects cards with a `To(...)` or `ToWebhook(...)` destination or destination validation error. Build queued cards without a destination override. For wire JSON, call `card.ToJSON()` explicitly.
+
+Queued route JSON is limited to 1024 bytes. Card JSON decoding accepts up to `microsoftteams.MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays.
 
 Set `cfg.QueueConnection` and `cfg.Queue` to assign a default queue connection or queue name on `Channel`.
 

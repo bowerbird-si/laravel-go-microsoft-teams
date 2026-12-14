@@ -1,6 +1,6 @@
 # Adaptive Cards
 
-Build immutable Microsoft Teams Adaptive Card 1.5 payloads using `AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, and `ActionOpenUrl` with exact PHP v2.2.2 wire JSON parity.
+Build immutable Microsoft Teams Adaptive Card 1.5 payloads using `AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, and `ActionOpenUrl` by matching decoded PHP v2.2.2 wire JSON structure.
 
 ## Card envelope
 
@@ -52,7 +52,7 @@ card := microsoftteams.Create().
 - `card.ToWebhook(u)` attaches a pre-validated `WebhookURL`.
 - `card.WebhookURL()`, `card.HasWebhookURL()`, and `card.ToNotGiven()` inspect the destination without mutating the card.
 
-`AdaptiveCard.MarshalJSON()` emits only the Adaptive Card wire JSON and never serializes the webhook URL.
+`AdaptiveCard.MarshalJSON()` returns an error wrapping `ErrInvalidCard` when the card has an explicit destination or a destination validation error. Use `ToPayload()` or `ToJSON()` for wire data. Card JSON decoding accepts up to `MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays. Each body and action entry must be an object.
 
 ## Content blocks
 

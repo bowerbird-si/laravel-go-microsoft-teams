@@ -45,6 +45,19 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		}
 	}
 
+	if cfg.envErr != nil {
+		return fmt.Errorf("laravelmicrosoftteams: %w", cfg.envErr)
+	}
+	for name := range cfg.Webhooks {
+		if !isValidWebhookName(name) {
+			return errors.New("laravelmicrosoftteams: invalid named webhook identifier")
+		}
+	}
+	hosts, err := microsoftteams.ParseAllowedHosts(cfg.AllowedHosts...)
+	if err != nil {
+		return fmt.Errorf("laravelmicrosoftteams: TEAMS_ALLOWED_HOSTS: %w", err)
+	}
+
 	env := app.Config().App.Env
 	sender, err := buildSender(cfg, env)
 	if err != nil {
@@ -61,6 +74,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	svc := &Service{
 		env:            env,
 		sender:         sender,
+		hosts:          hosts,
 		defaultWebhook: cfg.DefaultWebhookURL,
 		webhooks:       maps.Clone(cfg.Webhooks),
 	}
@@ -71,14 +85,16 @@ func (p *Package) Register(app *laravel.Registrar) error {
 
 func buildSender(cfg Config, env config.Environment) (microsoftteams.Sender, error) {
 	switch {
-	case cfg.envErr != nil:
-		return nil, cfg.envErr
 	case cfg.Timeout <= 0:
 		return nil, errors.New("TEAMS_TIMEOUT must be above zero")
 	case cfg.ConnectTimeout <= 0:
 		return nil, errors.New("TEAMS_CONNECT_TIMEOUT must be above zero")
 	case env == config.Production && isTestFake(cfg.Sender):
 		return nil, errors.New("a Microsoft Teams testing fake cannot be installed in production")
+	}
+
+	if cfg.Sender != nil {
+		return cfg.Sender, nil
 	}
 
 	opts := []microsoftteams.ClientOption{
@@ -92,17 +108,7 @@ func buildSender(cfg Config, env config.Environment) (microsoftteams.Sender, err
 		opts = append(opts, microsoftteams.WithAllowedHosts(cfg.AllowedHosts...))
 	}
 
-	// Run the core's allowlist validation even with a custom sender.
-	if cfg.Sender == nil || len(cfg.AllowedHosts) > 0 {
-		client, err := microsoftteams.NewClient(opts...)
-		if err != nil {
-			return nil, fmt.Errorf("TEAMS_ALLOWED_HOSTS: %w", err)
-		}
-		if cfg.Sender == nil {
-			return client, nil
-		}
-	}
-	return cfg.Sender, nil
+	return microsoftteams.NewClient(opts...)
 }
 
 func isTestFake(sender microsoftteams.Sender) bool {

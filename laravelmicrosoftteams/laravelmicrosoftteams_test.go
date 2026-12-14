@@ -107,9 +107,10 @@ func TestChannelDelivery(t *testing.T) {
 
 	ctx := appContext(t, map[string]string{
 		"TEAMS_WEBHOOK_URL":   server.URL + "/default",
-		"TEAMS_ALLOWED_HOSTS": ", 127.0.0.1 , ",
+		"TEAMS_ALLOWED_HOSTS": " 127.0.0.1 ",
 	}, laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
 		cfg.SetWebhook("alerts", server.URL+"/named")
+		cfg.SetWebhook("b", server.URL+"/b")
 		cfg.HTTPClient = server.Client()
 		cfg.QueueConnection = "sync"
 		cfg.Queue = "notifications"
@@ -175,6 +176,32 @@ func TestChannelDelivery(t *testing.T) {
 		})
 	}
 
+	t.Run("card destination wins synchronously and rejects queuing", func(t *testing.T) {
+		mu.Lock()
+		requests = nil
+		mu.Unlock()
+
+		addressed := card.To(server.URL + "/a?sig=" + querySecret)
+		to := recipient{laravelmicrosoftteams.NamedRoute("b")}
+		msg := message{card: &addressed}
+		if err := notification.Send(ctx, msg, any(to)); err != nil {
+			t.Fatal(err)
+		}
+		if data, err := json.Marshal(addressed); len(data) != 0 || !errors.Is(err, microsoftteams.ErrInvalidCard) {
+			t.Fatalf("card JSON did not reject explicit destination: %v", err)
+		}
+		err := notification.Queue(ctx, msg, any(to))
+		if err == nil || !strings.Contains(err.Error(), "explicit webhook destinations") {
+			t.Fatalf("notification.Queue error = %v", err)
+		}
+		assertRedacted(t, err.Error())
+		mu.Lock()
+		defer mu.Unlock()
+		if !slices.Equal(requests, []string{"/a"}) {
+			t.Errorf("requests = %v, want only synchronous delivery to /a", requests)
+		}
+	})
+
 	t.Run("queued raw route rejected", func(t *testing.T) {
 		mu.Lock()
 		requests = nil
@@ -234,7 +261,7 @@ func ptr[T any](v T) *T { return &v }
 
 func TestRouteJSON(t *testing.T) {
 	for _, route := range []laravelmicrosoftteams.Route{
-		laravelmicrosoftteams.NamedRoute(" alerts "),
+		laravelmicrosoftteams.NamedRoute("alerts"),
 		laravelmicrosoftteams.DefaultRoute(),
 		laravelmicrosoftteams.FromCard(),
 		{},
@@ -256,7 +283,7 @@ func TestRouteJSON(t *testing.T) {
 	if got, ok := route.WebhookURL(); !ok || !got.Equal(valid) {
 		t.Errorf("explicit destination = %v, %t", got, ok)
 	}
-	if name, ok := laravelmicrosoftteams.NamedRoute(" alerts ").Name(); !ok || name != "alerts" {
+	if name, ok := laravelmicrosoftteams.NamedRoute("alerts").Name(); !ok || name != "alerts" {
 		t.Errorf("named destination = %q, %t", name, ok)
 	}
 	for _, route := range []laravelmicrosoftteams.Route{
@@ -284,12 +311,39 @@ func TestRouteJSON(t *testing.T) {
 	}
 }
 
+func TestNamedRouteRejectsInvalidIdentifiers(t *testing.T) {
+	const urlName = "https://webhook.example.test/secret?sig=abc"
+	for _, name := range []string{
+		urlName, secretURL, "x..y", "x/y", "x?sig=abc", "x y", " x ", "x\n", "á", strings.Repeat("x", 65),
+	} {
+		route := laravelmicrosoftteams.NamedRoute(name)
+		if stored, ok := route.Name(); ok || stored != "" || route.IsZero() {
+			t.Fatal("invalid named route retained an identifier")
+		}
+		if data, err := json.Marshal(route); err == nil || len(data) != 0 || strings.Contains(err.Error(), name) {
+			t.Fatal("invalid named route could be serialized or exposed")
+		}
+		raw, err := json.Marshal(map[string]string{"kind": "named", "name": name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := route.UnmarshalJSON(raw); err == nil || strings.Contains(err.Error(), name) {
+			t.Fatal("invalid name was accepted or exposed by the decoder")
+		}
+	}
+	raw := []byte(`{"kind":"named","name":"alerts"}` + strings.Repeat(" ", 1024))
+	var route laravelmicrosoftteams.Route
+	if err := route.UnmarshalJSON(raw); err == nil {
+		t.Fatal("oversized queued route accepted")
+	}
+}
+
 func TestConfigEnvironment(t *testing.T) {
 	ctx := appContext(t, map[string]string{
 		"TEAMS_WEBHOOK_URL":     secretURL,
 		"TEAMS_TIMEOUT":         "35",
 		"TEAMS_CONNECT_TIMEOUT": "1.5s",
-		"TEAMS_ALLOWED_HOSTS":   " , *.example.test, 127.0.0.1 ,",
+		"TEAMS_ALLOWED_HOSTS":   " *.example.test, 127.0.0.1 ",
 	}, laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
 		if cfg.Timeout != 35*time.Second || cfg.ConnectTimeout != 1500*time.Millisecond {
 			t.Errorf("timeouts = %v, %v", cfg.Timeout, cfg.ConnectTimeout)
@@ -317,12 +371,18 @@ func TestRegistrationRejectsInvalidConfig(t *testing.T) {
 		{name: "negative duration", env: map[string]string{"TEAMS_CONNECT_TIMEOUT": "-1s"}, want: "TEAMS_CONNECT_TIMEOUT"},
 		{name: "timeout override", configure: func(c *laravelmicrosoftteams.Config) { c.Timeout = 0 }, want: "TEAMS_TIMEOUT"},
 		{name: "connect timeout override", configure: func(c *laravelmicrosoftteams.Config) { c.ConnectTimeout = -time.Second }, want: "TEAMS_CONNECT_TIMEOUT"},
+		{name: "blank-comma hosts", env: map[string]string{"TEAMS_ALLOWED_HOSTS": ", ,"}, want: "TEAMS_ALLOWED_HOSTS"},
+		{name: "trailing comma host", env: map[string]string{"TEAMS_ALLOWED_HOSTS": "webhook.office.com,"}, want: "TEAMS_ALLOWED_HOSTS"},
+		{name: "URL-shaped name", configure: func(c *laravelmicrosoftteams.Config) { c.SetWebhook(secretURL, secretURL) }, want: "invalid named webhook identifier"},
+		{name: "URL-shaped map key", configure: func(c *laravelmicrosoftteams.Config) {
+			c.Webhooks[secretURL] = parsedWebhook(t, secretURL)
+		}, want: "invalid named webhook identifier"},
 		{name: "invalid host", env: map[string]string{"TEAMS_ALLOWED_HOSTS": secretURL}, want: "TEAMS_ALLOWED_HOSTS"},
 		{name: "invalid host with custom sender", env: map[string]string{"TEAMS_ALLOWED_HOSTS": secretURL}, configure: func(c *laravelmicrosoftteams.Config) {
 			c.Sender = microsoftteamstest.New()
 		}, want: "TEAMS_ALLOWED_HOSTS"},
 		{name: "invalid default setter", configure: func(c *laravelmicrosoftteams.Config) { c.SetDefaultWebhookURL(secretURL + "#fragment") }, want: "TEAMS_WEBHOOK_URL"},
-		{name: "missing name", configure: func(c *laravelmicrosoftteams.Config) { c.SetWebhook(" ", secretURL) }, want: "non-empty name"},
+		{name: "missing name", configure: func(c *laravelmicrosoftteams.Config) { c.SetWebhook(" ", secretURL) }, want: "invalid named webhook identifier"},
 		{name: "invalid named URL", configure: func(c *laravelmicrosoftteams.Config) { c.SetWebhook("alerts", secretURL+"#fragment") }, want: "named webhook"},
 		{name: "configured fake in production", env: map[string]string{"APP_ENV": "production"}, configure: func(c *laravelmicrosoftteams.Config) {
 			c.Sender = microsoftteamstest.New()
@@ -340,6 +400,41 @@ func TestRegistrationRejectsInvalidConfig(t *testing.T) {
 	if err := pkg.Register(nil); err == nil {
 		t.Fatal("nil package registered successfully")
 	}
+}
+
+func TestServiceEnforcesAllowlistForCustomSender(t *testing.T) {
+	recorder := microsoftteamstest.New()
+	// Embed only the Sender methods to represent a custom sender without the fake marker.
+	custom := struct{ microsoftteams.Sender }{recorder}
+	ctx := appContext(t, nil, laravelmicrosoftteams.New(func(c *laravelmicrosoftteams.Config) {
+		c.Sender = custom
+		c.AllowedHosts = []string{"webhook.office.com"}
+	}))
+	svc := laravelmicrosoftteams.From(ctx)
+	outside := parsedWebhook(t, secretURL)
+	inside := parsedWebhook(t, "https://tenant.webhook.office.com/test")
+	card := microsoftteams.Create()
+	for _, send := range []func(microsoftteams.WebhookURL) error{
+		func(u microsoftteams.WebhookURL) error { _, err := svc.Send(ctx, u, card); return err },
+		func(u microsoftteams.WebhookURL) error { _, err := svc.SendRaw(ctx, u, card.ToPayload()); return err },
+	} {
+		if err := send(outside); !errors.Is(err, microsoftteams.ErrDisallowedHost) {
+			t.Fatalf("custom sender rejected host with %v, want ErrDisallowedHost", err)
+		}
+		if err := send(inside); err != nil {
+			t.Fatal(err)
+		}
+		fake, err := svc.InstallFake()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := send(outside); err != nil {
+			t.Fatalf("test fake did not accept synthetic host: %v", err)
+		}
+		fake.AssertSentCount(t, 1)
+		svc.RestoreFake()
+	}
+	recorder.AssertSentCount(t, 2)
 }
 
 type testClient struct{ ctx context.Context }

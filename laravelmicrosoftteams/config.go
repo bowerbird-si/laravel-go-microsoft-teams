@@ -24,7 +24,7 @@ type Config struct {
 	// Webhooks maps non-secret names to webhook destinations for [NamedRoute].
 	Webhooks map[string]microsoftteams.WebhookURL
 
-	// AllowedHosts limits destinations used by the generated client (TEAMS_ALLOWED_HOSTS).
+	// AllowedHosts limits destinations used by Service.Send and Service.SendRaw (TEAMS_ALLOWED_HOSTS).
 	AllowedHosts []string
 
 	// Timeout bounds an HTTP request (TEAMS_TIMEOUT, default [microsoftteams.DefaultTimeout]).
@@ -63,9 +63,8 @@ func (c *Config) SetDefaultWebhookURL(raw string) {
 // SetWebhook validates and stores the destination for a non-secret name such
 // as "alerts". Invalid input prevents registration.
 func (c *Config) SetWebhook(name, raw string) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		c.envErr = errors.Join(c.envErr, errors.New("named webhook requires a non-empty name"))
+	if !isValidWebhookName(name) {
+		c.envErr = errors.Join(c.envErr, errors.New("invalid named webhook identifier"))
 		return
 	}
 	webhook, err := microsoftteams.ParseWebhookURL(raw)
@@ -84,9 +83,15 @@ func (c *Config) readFrom(env *config.Env) {
 		c.SetDefaultWebhookURL(raw)
 	}
 	rawHosts, _ := env.Lookup("TEAMS_ALLOWED_HOSTS")
-	for host := range strings.SplitSeq(rawHosts, ",") {
-		if host = strings.TrimSpace(host); host != "" {
-			c.AllowedHosts = append(c.AllowedHosts, host)
+	if strings.TrimSpace(rawHosts) != "" {
+		hosts := strings.Split(rawHosts, ",")
+		for i, host := range hosts {
+			hosts[i] = strings.TrimSpace(host)
+		}
+		if _, err := microsoftteams.ParseAllowedHosts(hosts...); err != nil {
+			c.envErr = errors.Join(c.envErr, fmt.Errorf("TEAMS_ALLOWED_HOSTS: %w", err))
+		} else {
+			c.AllowedHosts = hosts
 		}
 	}
 	c.readTimeout(env, "TEAMS_TIMEOUT", &c.Timeout)

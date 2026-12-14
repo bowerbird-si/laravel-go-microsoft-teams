@@ -8,18 +8,18 @@ text = "The root `microsoftteams` package and `microsoftteamstest` import only t
 
 [[feature]]
 title = "Adaptive Card 1.5 builders"
-text = "Immutable `AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, and `ActionOpenUrl` builders produce exact PHP v2.2.2 wire JSON, including `FullWidth` and `Title` placement."
+text = "Immutable `AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, and `ActionOpenUrl` builders match the decoded PHP v2.2.2 wire JSON structure, including `FullWidth` and `Title` placement."
 
 [[feature]]
 title = "Workflows and Incoming Webhooks"
-text = "`ParseWebhookURL` validates legacy Incoming Webhooks and Power Automate Workflows query signatures while keeping full URLs redacted across logs, formatting, and JSON."
+text = "`ParseWebhookURL` validates URL syntax and transport rules for Incoming Webhooks and Power Automate Workflows URLs. Full URLs are redacted across formatting, logging, and JSON."
 
 [[feature]]
 title = "Queue-safe Laravel routing"
 text = "`laravelmicrosoftteams` registers the `microsoftTeams` channel and resolves `NamedRoute` and `DefaultRoute` from configuration so raw webhook secrets never enter queue storage."
 
 [[feature]]
-title = "SSRF and redirect hardening"
+title = "Outbound webhook controls"
 text = "Rejects HTTP redirects, caps response reads at 1 MiB, sanitizes peer errors fail-closed, and offers `WithDefaultTeamsHosts` and `TEAMS_ALLOWED_HOSTS` domain allowlists."
 
 [[feature]]
@@ -28,7 +28,7 @@ text = "`microsoftteamstest.New()` and `laravelmicrosoftteams.Fake(client)` capt
 
 [[example]]
 title = "Build an Adaptive Card"
-text = "Compose a heading, text block, fact set, and open-URL button with exact PHP v2.2.2 wire JSON."
+text = "Compose a heading, text block, and open-URL button."
 lang = "go"
 code = '''
 card := microsoftteams.NewAdaptiveCard().

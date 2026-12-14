@@ -145,7 +145,12 @@ func TestCardRecipientAndJSONRoundTrip(t *testing.T) {
 		}
 	}
 	base = base.AddContent(NewTextBlock().SetMaximumLines(3)).AddAction(NewActionOpenUrl().SetTitle("Open"))
-	wire, err := json.Marshal(base)
+	for _, addressed := range []AdaptiveCard{base, base.To("")} {
+		if _, err := json.Marshal(addressed); !errors.Is(err, ErrInvalidCard) {
+			t.Fatalf("addressed card marshal error = %v, want ErrInvalidCard", err)
+		}
+	}
+	wire, err := base.ToJSON()
 	if err != nil || strings.Contains(string(wire), "synthetic-") {
 		t.Fatalf("card JSON result: %v", err)
 	}
@@ -173,4 +178,54 @@ func TestCardJSONPreservesLargeNumbersAndNestedPayload(t *testing.T) {
 	if err != nil || !strings.Contains(string(output), "9007199254740993") {
 		t.Fatalf("payload changed after snapshot mutation: %s (%v)", output, err)
 	}
+}
+
+type embeddedTextBlock struct {
+	TextBlock
+	values map[string][]string
+}
+
+func (b embeddedTextBlock) ToMap() map[string]any {
+	return map[string]any{"type": "TextBlock", "values": b.values}
+}
+
+func TestCardSnapshotsTypedElementData(t *testing.T) {
+	block := embeddedTextBlock{values: map[string][]string{"text": {"original"}}}
+	card := Create().Content(block)
+	block.values["text"][0] = "changed"
+	body := cardContent(card)["body"].([]map[string]any)
+	assertJSON(t, body[0], `{"type":"TextBlock","values":{"text":["original"]}}`)
+	body[0]["values"].(map[string]any)["text"].([]any)[0] = "changed again"
+	assertJSON(t, cardContent(card)["body"], `[{"type":"TextBlock","values":{"text":["original"]}}]`)
+}
+
+func TestCardJSONDecodeLimits(t *testing.T) {
+	// The message, attachments array, attachment, card content, body array
+	// and body object account for six enclosing levels.
+	nestedCard := func(depth int) string {
+		value := strings.Repeat("[", depth-6) + `"escaped quote: \" and backslash: \\ with brackets []{}"` + strings.Repeat("]", depth-6)
+		return strings.Replace(emptyCardJSON, `"body":[]`, `"body":[{"value":`+value+`}]`, 1)
+	}
+	largest := emptyCardJSON + strings.Repeat(" ", MaxCardJSONBytes-len(emptyCardJSON))
+	var card AdaptiveCard
+	for _, raw := range []string{largest, nestedCard(maxCardJSONDepth)} {
+		if err := card.UnmarshalJSON([]byte(raw)); err != nil {
+			t.Fatalf("valid boundary payload rejected: %v", err)
+		}
+	}
+	original, err := card.ToJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range []string{
+		largest + " ",
+		nestedCard(maxCardJSONDepth + 1),
+		strings.Replace(emptyCardJSON, `"body":[]`, `"body":[null]`, 1),
+		strings.Replace(emptyCardJSON, `"actions":[]`, `"actions":[null]`, 1),
+	} {
+		if err := card.UnmarshalJSON([]byte(raw)); !errors.Is(err, ErrInvalidCard) {
+			t.Fatalf("invalid payload error = %v, want ErrInvalidCard", err)
+		}
+	}
+	assertJSON(t, card, string(original))
 }

@@ -135,3 +135,61 @@ func TestSanitizers(t *testing.T) {
 		t.Errorf("unsafe transport message accepted: %q", got)
 	}
 }
+
+func TestRedactWebhookURLCredentialFragments(t *testing.T) {
+	u, err := ParseWebhookURL("https://example.test/a-acdf12-0123456789ab?sig=%2541BCDEF0123456_extra1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, partial := range []string{
+		"acdF12", "23456789", "CDEF0123", "extra1",
+		"%2541BCDEF0123456", "%2543%2544%2545%25460123",
+		"%2525252578", "invalid%escape",
+	} {
+		if got := RedactWebhookURL("message "+partial+" failed", u); got != Redacted {
+			t.Errorf("expected diagnostic with %q to be redacted", partial)
+		}
+	}
+	const safe = "message+accepted"
+	if got := RedactWebhookURL(safe, u); got != safe {
+		t.Errorf("safe diagnostic changed: %q", got)
+	}
+}
+
+func TestCanonicalTeamsPeerMessages(t *testing.T) {
+	for raw, want := range map[string]string{
+		"iNVaLiD pAYLoaD": "Invalid payload",
+		"BAD PAYLOAD RECEIVED BY GENERIC INCOMING WEBHOOK.": "Bad payload received by generic incoming webhook.",
+		"summary or text is required.":                      "Summary or Text is required.",
+	} {
+		if got := SanitizePeerMessage(raw, WebhookURL{}); got != want {
+			t.Errorf("canonical phrase = %q, want %q", got, want)
+		}
+	}
+}
+
+func TestErrorFormattingRedactsMutatedFields(t *testing.T) {
+	for _, value := range []interface {
+		error
+		fmt.Stringer
+		fmt.GoStringer
+		slog.LogValuer
+	}{
+		&HTTPError{StatusCode: 400, Description: workflow},
+		&CommunicationError{Message: workflow, cause: errors.New(workflow)},
+	} {
+		wire, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, formatted := range []string{
+			value.Error(), value.String(), value.GoString(), value.LogValue().String(),
+			fmt.Sprintf("%#+v", value), fmt.Sprintf("%s", value),
+			fmt.Sprintf("%x", value), string(wire),
+		} {
+			if strings.Contains(formatted, "synthetic-") || strings.Contains(formatted, "example.test") {
+				t.Error("error formatting exposed a webhook credential")
+			}
+		}
+	}
+}

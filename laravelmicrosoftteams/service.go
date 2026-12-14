@@ -22,6 +22,7 @@ var errUnavailable = errors.New("laravelmicrosoftteams: Teams sender is unavaila
 type Service struct {
 	env            config.Environment
 	sender         microsoftteams.Sender
+	hosts          microsoftteams.HostAllowlist
 	defaultWebhook microsoftteams.WebhookURL
 	webhooks       map[string]microsoftteams.WebhookURL
 
@@ -71,10 +72,7 @@ func (s *Service) Send(ctx context.Context, webhook microsoftteams.WebhookURL, c
 	if err := card.Validate(); err != nil {
 		return nil, err
 	}
-	if webhook.IsZero() {
-		return nil, microsoftteams.ErrMissingWebhookURL
-	}
-	sender, err := s.Sender()
+	sender, err := s.senderForWebhook(webhook)
 	if err != nil {
 		return nil, err
 	}
@@ -110,6 +108,14 @@ func (s *Service) SendNamed(ctx context.Context, name string, card microsoftteam
 
 // SendRaw posts a payload map to webhook, like PHP MicrosoftTeams::send().
 func (s *Service) SendRaw(ctx context.Context, webhook microsoftteams.WebhookURL, payload map[string]any) (*microsoftteams.SendResult, error) {
+	sender, err := s.senderForWebhook(webhook)
+	if err != nil {
+		return nil, err
+	}
+	return sender.SendRaw(ctx, webhook, payload)
+}
+
+func (s *Service) senderForWebhook(webhook microsoftteams.WebhookURL) (microsoftteams.Sender, error) {
 	if webhook.IsZero() {
 		return nil, microsoftteams.ErrMissingWebhookURL
 	}
@@ -117,11 +123,16 @@ func (s *Service) SendRaw(ctx context.Context, webhook microsoftteams.WebhookURL
 	if err != nil {
 		return nil, err
 	}
-	return sender.SendRaw(ctx, webhook, payload)
+	// Check the selected sender so a concurrent fake change cannot bypass the policy.
+	if !isTestFake(sender) && !s.hosts.Allows(webhook) {
+		return nil, microsoftteams.ErrDisallowedHost
+	}
+	return sender, nil
 }
 
 // InstallFake makes subsequent sends use an in-memory fake, like PHP Http::fake().
-// It is available only in APP_ENV=testing.
+// It is available only in APP_ENV=testing. In-memory fakes bypass the host
+// allowlist so tests can use synthetic domains.
 func (s *Service) InstallFake() (*microsoftteamstest.Fake, error) {
 	if s == nil {
 		return nil, errUnavailable

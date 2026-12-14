@@ -3,6 +3,7 @@ package microsoftteamstest
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -49,7 +50,8 @@ func (f *Fake) Send(ctx context.Context, webhookURL microsoftteams.WebhookURL, c
 	return f.record(ctx, Record{WebhookURL: webhookURL, Card: &card, Payload: card.ToPayload()})
 }
 
-// SendRaw records a raw payload and returns the scripted result.
+// SendRaw records a snapshot of the raw wire payload and returns the scripted result.
+// Payloads that cannot round-trip through JSON are copied as Go values.
 func (f *Fake) SendRaw(ctx context.Context, webhookURL microsoftteams.WebhookURL, payload map[string]any) (*microsoftteams.SendResult, error) {
 	return f.record(ctx, Record{WebhookURL: webhookURL, Payload: payload})
 }
@@ -64,9 +66,13 @@ func (f *Fake) record(ctx context.Context, record Record) (*microsoftteams.SendR
 	if record.Payload == nil {
 		return nil, microsoftteams.ErrInvalidCard
 	}
+	if record.Card == nil {
+		record.Payload = snapshotRawPayload(record.Payload)
+	} else {
+		record.Payload = clonePayload(record.Payload)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	record.Payload = clonePayload(record.Payload)
 	f.sent = append(f.sent, record)
 	if f.err != nil {
 		return nil, f.err
@@ -176,6 +182,14 @@ func (f *Fake) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte(f.String())) 
 
 // LogValue returns the safe fake summary for structured logging.
 func (f *Fake) LogValue() slog.Value { return slog.StringValue(f.String()) }
+
+func snapshotRawPayload(payload map[string]any) map[string]any {
+	var snapshot map[string]any
+	if data, err := json.Marshal(payload); err == nil && json.Unmarshal(data, &snapshot) == nil {
+		return snapshot
+	}
+	return clonePayload(payload)
+}
 
 type reference struct {
 	typ    reflect.Type

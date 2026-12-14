@@ -13,16 +13,21 @@ const (
 	cardContentType = "application/vnd.microsoft.card.adaptive"
 	cardSchema      = "http://adaptivecards.io/schemas/adaptive-card.json"
 	cardVersion     = "1.5"
+
+	// MaxCardJSONBytes is the largest JSON payload accepted by [AdaptiveCard.UnmarshalJSON].
+	MaxCardJSONBytes = 1 << 20
+	maxCardJSONDepth = 32
 )
 
 // AdaptiveCard is the immutable Go equivalent of PHP MicrosoftTeamsAdaptiveCard.
 // Its zero value is an empty Adaptive Card 1.5 message.
 type AdaptiveCard struct {
-	webhookURL WebhookURL
-	err        error
-	fullWidth  bool
-	body       []map[string]any
-	actions    []map[string]any
+	webhookURL     WebhookURL
+	err            error
+	invalidPayload bool
+	fullWidth      bool
+	body           []map[string]any
+	actions        []map[string]any
 }
 
 // NewAdaptiveCard constructs the default payload, like PHP MicrosoftTeamsAdaptiveCard::__construct().
@@ -83,7 +88,12 @@ func (c AdaptiveCard) Content(blocks ...ContentBlock) AdaptiveCard {
 	c.body = slices.Clone(c.body)
 	for _, block := range blocks {
 		if !isNilBuilder(block) {
-			c.body = append(c.body, cloneCardObject(block.ToMap()))
+			switch block.(type) {
+			case TextBlock, *TextBlock, Icon, *Icon, FactSet, *FactSet:
+				c.body = append(c.body, cloneCardObject(block.ToMap()))
+			default:
+				c.body = c.appendEmbeddedElement(c.body, block.ToMap())
+			}
 		}
 	}
 	return c
@@ -97,7 +107,12 @@ func (c AdaptiveCard) Actions(actions ...Action) AdaptiveCard {
 	c.actions = slices.Clone(c.actions)
 	for _, action := range actions {
 		if !isNilBuilder(action) {
-			c.actions = append(c.actions, cloneCardObject(action.ToMap()))
+			switch action.(type) {
+			case ActionOpenUrl, *ActionOpenUrl:
+				c.actions = append(c.actions, cloneCardObject(action.ToMap()))
+			default:
+				c.actions = c.appendEmbeddedElement(c.actions, action.ToMap())
+			}
 		}
 	}
 	return c
@@ -105,6 +120,22 @@ func (c AdaptiveCard) Actions(actions ...Action) AdaptiveCard {
 
 // AddAction appends one action, like PHP MicrosoftTeamsAdaptiveCard::actions().
 func (c AdaptiveCard) AddAction(action Action) AdaptiveCard { return c.Actions(action) }
+
+// A type can inherit a sealed interface method by embedding a built-in element.
+// Snapshot its custom wire data before retaining any values from ToMap.
+func (c *AdaptiveCard) appendEmbeddedElement(elements []map[string]any, object map[string]any) []map[string]any {
+	data, err := json.Marshal(object)
+	if err == nil {
+		var snapshot map[string]any
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.UseNumber()
+		if err := decoder.Decode(&snapshot); err == nil && snapshot != nil {
+			return append(elements, snapshot)
+		}
+	}
+	c.invalidPayload = true
+	return elements
+}
 
 func isNilBuilder(value any) bool {
 	v := reflect.ValueOf(value)
@@ -114,9 +145,14 @@ func isNilBuilder(value any) bool {
 // Err returns any error from setting the destination with To or ToWebhook.
 func (c AdaptiveCard) Err() error { return c.err }
 
-// Validate checks the card's destination override. Cards with no override can
+// Validate checks the card payload and destination override. Cards with no override can
 // be sent to a destination supplied by the caller.
-func (c AdaptiveCard) Validate() error { return c.Err() }
+func (c AdaptiveCard) Validate() error {
+	if c.invalidPayload {
+		return &ValidationError{cause: ErrInvalidCard}
+	}
+	return c.Err()
+}
 
 // ToPayload returns a defensive copy of the wire payload, like PHP
 // MicrosoftTeamsAdaptiveCard::toArray().
@@ -141,12 +177,30 @@ func (c AdaptiveCard) ToPayload() map[string]any {
 	}
 }
 
-// MarshalJSON encodes only the wire payload from PHP MicrosoftTeamsAdaptiveCard::toArray().
-func (c AdaptiveCard) MarshalJSON() ([]byte, error) { return json.Marshal(c.ToPayload()) }
+// ToJSON encodes the wire payload from PHP MicrosoftTeamsAdaptiveCard::toArray().
+// Delivery destinations are excluded from the wire payload.
+func (c AdaptiveCard) ToJSON() ([]byte, error) {
+	if c.invalidPayload {
+		return nil, &ValidationError{cause: ErrInvalidCard}
+	}
+	return json.Marshal(c.ToPayload())
+}
+
+// MarshalJSON encodes the card for storage, including queue payloads. An
+// explicit destination or destination error makes the card ineligible for storage.
+func (c AdaptiveCard) MarshalJSON() ([]byte, error) {
+	if c.HasWebhookURL() || c.err != nil {
+		return nil, fmt.Errorf("%w: explicit webhook destinations cannot be JSON-serialized for queues. Use ToPayload or ToJSON for wire data, or use NamedRoute or DefaultRoute for queued delivery", ErrInvalidCard)
+	}
+	return c.ToJSON()
+}
 
 // UnmarshalJSON restores the wire payload from PHP MicrosoftTeamsAdaptiveCard::toArray().
 // A successful decode clears any previous delivery destination.
 func (c *AdaptiveCard) UnmarshalJSON(data []byte) error {
+	if len(data) > MaxCardJSONBytes || !withinCardJSONDepth(data) || !json.Valid(data) {
+		return &ValidationError{cause: ErrInvalidCard}
+	}
 	var payload struct {
 		Type        string `json:"type"`
 		Attachments []struct {
@@ -164,9 +218,6 @@ func (c *AdaptiveCard) UnmarshalJSON(data []byte) error {
 			} `json:"content"`
 		} `json:"attachments"`
 	}
-	if !json.Valid(data) {
-		return &ValidationError{cause: ErrInvalidCard}
-	}
 	reader := json.NewDecoder(bytes.NewReader(data))
 	reader.UseNumber()
 	reader.DisallowUnknownFields()
@@ -177,7 +228,8 @@ func (c *AdaptiveCard) UnmarshalJSON(data []byte) error {
 	content := attachment.Content
 	if attachment.ContentType != cardContentType || attachment.ContentURL != nil ||
 		content.Schema != cardSchema || content.Type != "AdaptiveCard" || content.Version != cardVersion ||
-		content.Body == nil || content.Actions == nil || content.Teams != nil && content.Teams.Width != "Full" {
+		content.Body == nil || content.Actions == nil || content.Teams != nil && content.Teams.Width != "Full" ||
+		slices.ContainsFunc(content.Body, isNullCardObject) || slices.ContainsFunc(content.Actions, isNullCardObject) {
 		return &ValidationError{cause: ErrInvalidCard}
 	}
 	*c = AdaptiveCard{
@@ -186,6 +238,43 @@ func (c *AdaptiveCard) UnmarshalJSON(data []byte) error {
 		actions:   content.Actions,
 	}
 	return nil
+}
+
+func isNullCardObject(object map[string]any) bool { return object == nil }
+
+// withinCardJSONDepth bounds container nesting before decoding. The JSON
+// decoder handles syntax validation separately.
+func withinCardJSONDepth(data []byte) bool {
+	depth := 0
+	inString, escaped := false, false
+	for _, b := range data {
+		if inString {
+			switch {
+			case escaped:
+				escaped = false
+			case b == '\\':
+				escaped = true
+			case b == '"':
+				inString = false
+			}
+			continue
+		}
+		switch b {
+		case '"':
+			inString = true
+		case '{', '[':
+			depth++
+			if depth > maxCardJSONDepth {
+				return false
+			}
+		case '}', ']':
+			depth--
+			if depth < 0 {
+				return false
+			}
+		}
+	}
+	return depth == 0 && !inString
 }
 
 // String summarizes the card with a redacted destination.

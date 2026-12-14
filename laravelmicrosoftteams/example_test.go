@@ -11,6 +11,14 @@ import (
 	"go.laravel.com/notification"
 )
 
+type alertNotification struct {
+	card microsoftteams.AdaptiveCard
+}
+
+func (n alertNotification) Messages(_ any) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{n.card}}, nil
+}
+
 func ExampleNamedRoute() {
 	app, err := laravel.New(laravel.Options{
 		Env: config.NewEnv(map[string]string{"APP_ENV": "testing"}),
@@ -31,7 +39,7 @@ func ExampleNamedRoute() {
 
 	card := microsoftteams.Create().Title("Build finished")
 	recipient := notification.Routes{laravelmicrosoftteams.ChannelName: laravelmicrosoftteams.NamedRoute("alerts")}
-	if err := notification.Send(ctx, message{card: &card}, any(recipient)); err != nil {
+	if err := notification.Send(ctx, alertNotification{card: card}, any(recipient)); err != nil {
 		panic(err)
 	}
 	fmt.Println(fake.Count())

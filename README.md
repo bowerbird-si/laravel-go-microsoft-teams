@@ -40,21 +40,55 @@ This matches [`example_test.go`](example_test.go); CI compiles and runs it.
 In a Laravel for Go application, register `laravelmicrosoftteams.New()`, configure default or named webhooks, and deliver cards through `notification.Send`:
 
 ```go
-app, err := laravel.New(laravel.Options{
-	Env: config.NewEnv(map[string]string{"APP_ENV": "testing"}),
-	Packages: []laravel.Package{laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
-		cfg.SetWebhook("alerts", "https://webhook.example.test/alerts")
-	})},
-})
-// ...
-card := microsoftteams.Create().Title("Build finished")
-recipient := notification.Routes{
-	laravelmicrosoftteams.ChannelName: laravelmicrosoftteams.NamedRoute("alerts"),
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/bowerbird-si/laravel-go-microsoft-teams"
+	"github.com/bowerbird-si/laravel-go-microsoft-teams/laravelmicrosoftteams"
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/notification"
+)
+
+type alertNotification struct {
+	card microsoftteams.AdaptiveCard
 }
-err = notification.Send(ctx, alertNotification, any(recipient))
+
+func (n alertNotification) Messages(_ any) (notification.Messages, error) {
+	return notification.Messages{Channels: []any{n.card}}, nil
+}
+
+func main() {
+	app, err := laravel.New(laravel.Options{
+		Env: config.NewEnv(map[string]string{"APP_ENV": "testing"}),
+		Packages: []laravel.Package{laravelmicrosoftteams.New(func(cfg *laravelmicrosoftteams.Config) {
+			cfg.SetWebhook("alerts", "https://webhook.example.test/alerts")
+		})},
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer app.Close()
+
+	ctx := app.Context(context.Background())
+	fake, err := laravelmicrosoftteams.From(ctx).InstallFake()
+	if err != nil {
+		panic(err)
+	}
+
+	card := microsoftteams.Create().Title("Build finished")
+	recipient := notification.Routes{laravelmicrosoftteams.ChannelName: laravelmicrosoftteams.NamedRoute("alerts")}
+	if err := notification.Send(ctx, alertNotification{card: card}, any(recipient)); err != nil {
+		panic(err)
+	}
+	fmt.Println(fake.Count())
+}
 ```
 
-This matches [`laravelmicrosoftteams/example_test.go`](laravelmicrosoftteams/example_test.go). Set `TEAMS_WEBHOOK_URL` or named webhook URLs to send real notifications.
+This example records a delivery in memory and prints `1`. Its counterpart runs in CI. [Laravel example](laravelmicrosoftteams/example_test.go)
 
 ## PHP parity
 
@@ -63,20 +97,22 @@ Follows [laravel-notification-channels/microsoft-teams](https://github.com/larav
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 21 | 18 | 3 | 0 | 37 | 2026-12-14 |
+| full | 23 | 18 | 5 | 0 | 37 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-microsoft-teams/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
 
 ## Differences from PHP
 
-Every deliberate difference is recorded in [`parity.toml`](parity.toml) and detailed in [Migrating from PHP](docs/migrating-from-php.md):
+Every deliberate difference is recorded in [`parity.toml`](parity.toml) and detailed in [Migrating from PHP](docs/migrating-from-php.md).
 
 - **HTTP error descriptions (`client.http_error`):** `*microsoftteams.HTTPError` preserves the HTTP status code and exposes only recognized, safe error phrases from the response body (`WithheldDescription` otherwise), keeping webhook credentials out of error strings.
 - **Transport diagnostics (`client.communication_error`):** `*microsoftteams.CommunicationError` exposes fixed transport diagnostics (`request timed out`, `request canceled`, `connection refused`, `HTTP transport error`) and unwraps `context.Canceled` or `context.DeadlineExceeded`, keeping raw URLs out of error strings.
 - **Skipping non-card notifications (`channel.skip_non_card`):** Go's `notification.NewChannel` is statically typed to `microsoftteams.AdaptiveCard`. Omit the card from `notification.Messages.Channels` when a recipient should skip the `"microsoftTeams"` channel.
-- **Webhook URL validation and redaction:** `ParseWebhookURL` requires `https://` (or `http://` strictly on numeric loopback IPs `127.0.0.0/8` or `::1`), rejects userinfo, fragments, control characters, backslashes, and `.`/`..` path segments, redacts paths and query strings across formatting/logging/JSON, and refuses HTTP redirects.
-- **Queue-safe named routes:** `Route.MarshalJSON()` refuses raw `WebhookRoute` values and `AdaptiveCard.MarshalJSON()` omits `To(...)`. Register channels via `TEAMS_WEBHOOK_URL` or `Config.SetWebhook` and route queued notifications with `NamedRoute` or `DefaultRoute`.
+- **Custom card elements (`card.custom_elements`).** PHP accepts application-defined `toArray()` objects in card content and actions. Go exposes built-in elements through sealed `ContentBlock` and `Action` interfaces. Use `Client.SendRaw` for custom payloads.
+- **Redirect rejection (`client.redirect_rejection`).** Go rejects every HTTP `3xx` response, including `304`, without following `Location`. PHP's `Http::post()->throw()` throws on `4xx` and `5xx`.
+- **Webhook URL validation and redaction:** `ParseWebhookURL` requires `https://` (or `http://` strictly on numeric loopback IPs `127.0.0.0/8` or `::1`), rejects userinfo, fragments, control characters, backslashes, and `.`/`..` path segments, redacts paths and query strings across formatting/logging/JSON.
+- **Queue-safe named routes:** `Route.MarshalJSON()` refuses raw `WebhookRoute` values and `AdaptiveCard.MarshalJSON()` refuses cards with explicit destinations. For queued delivery, build cards without `To(...)` and use a configured `NamedRoute` or `DefaultRoute`. Use `ToJSON()` for wire JSON.
 
 ## Installation and configuration
 
@@ -100,7 +136,7 @@ See [Getting started](docs/getting-started.md), [Configuration](docs/configurati
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-34 tests · 37 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
+44 tests · 37 PHP fixtures · 8 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
