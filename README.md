@@ -6,7 +6,7 @@
 
 Go port of [`laravel-notification-channels/microsoft-teams`](https://github.com/laravel-notification-channels/microsoft-teams) 2.2.2: Microsoft Teams Adaptive Card webhook notification channel for Go and Laravel for Go.
 
-The module has three packages. The root `microsoftteams` package imports only the Go standard library: it builds PHP-compatible Adaptive Card 1.5 payloads (`AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, `ActionOpenUrl`), validates and redacts Incoming Webhook and Power Automate Workflows URLs, rejects HTTP redirects, and sanitizes peer error responses. `laravelmicrosoftteams` adds the `"microsoftTeams"` Laravel for Go v0.3.0 notification channel, `TEAMS_*` configuration, queue-safe named webhook routing, and `Service`. `microsoftteamstest` provides an in-memory fake for tests.
+The module has three packages. The root `microsoftteams` package imports only the Go standard library: it builds PHP-compatible Adaptive Card 1.5 payloads (`AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, `ActionOpenUrl`), validates and redacts Incoming Webhook and Power Automate Workflows URLs, rejects HTTP redirects, and sanitizes peer error responses. `laravelmicrosoftteams` adds the `"microsoftTeams"` Laravel for Go v0.4.0 notification channel, `TEAMS_*` configuration, queue-safe named webhook routing, and `Service`. `microsoftteamstest` provides an in-memory fake for tests.
 
 ## Quick start
 
@@ -131,7 +131,7 @@ See [Getting started](docs/getting-started.md), [Configuration](docs/configurati
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-microsoft-teams` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-microsoft-teams` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->

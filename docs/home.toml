@@ -1,5 +1,5 @@
 tagline = "Microsoft Teams Adaptive Card notification channel for Go and Laravel for Go"
-lead = "Go port of `laravel-notification-channels/microsoft-teams` 2.2.2, verified against 37 shared PHP 8.5 fixtures. Includes a standard-library-only Adaptive Card 1.5 builder and hardened webhook client, a Laravel for Go v0.3.0 channel with queue-safe named routing, and an in-memory test fake."
+lead = "Go port of `laravel-notification-channels/microsoft-teams` 2.2.2, verified against 37 shared PHP 8.5 fixtures. Includes a standard-library-only Adaptive Card 1.5 builder and hardened webhook client, a Laravel for Go v0.4.0 channel with queue-safe named routing, and an in-memory test fake."
 install = "go get github.com/bowerbird-si/laravel-go-microsoft-teams"
 
 [[feature]]

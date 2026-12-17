@@ -6,7 +6,7 @@ Install `laravel-go-microsoft-teams`, build a Microsoft Teams Adaptive Card 1.5 
 
 - Go 1.27 or newer.
 - A Microsoft Teams Incoming Webhook or Power Automate Workflows webhook URL.
-- For Laravel integration: `go.laravel.com` v0.3.0.
+- For Laravel integration: `go.laravel.com` v0.4.0.
 
 ## Install
 
