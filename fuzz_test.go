@@ -77,11 +77,16 @@ func FuzzAdaptiveCardJSONRoundTrip(f *testing.F) {
 		}
 		wire, err := json.Marshal(card)
 		if err != nil {
+			if errors.Is(err, ErrInvalidCard) {
+				// JSON re-encoding can expand characters through escaping past MaxCardJSONBytes.
+				if expanded, toErr := card.ToJSON(); toErr == nil && len(expanded) > MaxCardJSONBytes {
+					return
+				}
+			}
 			t.Fatal(err)
 		}
 		if len(wire) > MaxCardJSONBytes {
-			// JSON re-encoding can expand characters through escaping.
-			return
+			t.Fatal("oversized card marshaled")
 		}
 		var again AdaptiveCard
 		if err := json.Unmarshal(wire, &again); err != nil {

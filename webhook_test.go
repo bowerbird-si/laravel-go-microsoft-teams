@@ -169,26 +169,35 @@ func TestCanonicalTeamsPeerMessages(t *testing.T) {
 }
 
 func TestErrorFormattingRedactsMutatedFields(t *testing.T) {
+	httpVal := HTTPError{StatusCode: 400, Description: workflow}
+	commVal := CommunicationError{Message: workflow, cause: errors.New(workflow)}
+	if !errors.Is(httpVal, ErrHTTPError) || !errors.Is(commVal, ErrCommunication) {
+		t.Fatal("value-receiver error sentinel matching failed")
+	}
 	for _, value := range []interface {
 		error
 		fmt.Stringer
 		fmt.GoStringer
 		slog.LogValuer
 	}{
-		&HTTPError{StatusCode: 400, Description: workflow},
-		&CommunicationError{Message: workflow, cause: errors.New(workflow)},
+		httpVal,
+		&httpVal,
+		commVal,
+		&commVal,
 	} {
 		wire, err := json.Marshal(value)
 		if err != nil {
 			t.Fatal(err)
 		}
+		var logs bytes.Buffer
+		slog.New(slog.NewJSONHandler(&logs, nil)).Error("send", "err", value)
 		for _, formatted := range []string{
 			value.Error(), value.String(), value.GoString(), value.LogValue().String(),
-			fmt.Sprintf("%#+v", value), fmt.Sprintf("%v", value),
-			fmt.Sprintf("%x", value), string(wire),
+			fmt.Sprintf("%#+v", value), fmt.Sprintf("%+v", value), fmt.Sprintf("%v", value),
+			fmt.Sprintf("%x", value), string(wire), logs.String(),
 		} {
 			if strings.Contains(formatted, "synthetic-") || strings.Contains(formatted, "example.test") {
-				t.Error("error formatting exposed a webhook credential")
+				t.Errorf("error formatting exposed a webhook credential for %T", value)
 			}
 		}
 	}

@@ -24,7 +24,7 @@ type releaseAlert struct {
 	URL     string
 }
 
-func (a releaseAlert) Messages(_ any) (notification.Messages, error) {
+func (a releaseAlert) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	card := microsoftteams.Create().
 		FullWidth().
 		Title("Deployment "+a.Version+" complete").
@@ -68,7 +68,7 @@ type orderPlaced struct {
 	OrderID string
 }
 
-func (o orderPlaced) Messages(_ teamDestination) (notification.Messages, error) {
+func (o orderPlaced) Messages(_ context.Context, _ teamDestination) (notification.Messages, error) {
 	card := microsoftteams.Create().
 		Title("Order " + o.OrderID).
 		Content(microsoftteams.NewTextBlock().SetText("New order received."))
@@ -80,7 +80,7 @@ type incidentNotice struct {
 	Summary    string
 }
 
-func (n incidentNotice) Messages(_ any) (notification.Messages, error) {
+func (n incidentNotice) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	card := microsoftteams.Create().
 		To(n.WebhookURL).
 		Title("Incident opened").

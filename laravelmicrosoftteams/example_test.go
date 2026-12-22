@@ -15,7 +15,7 @@ type alertNotification struct {
 	card microsoftteams.AdaptiveCard
 }
 
-func (n alertNotification) Messages(_ any) (notification.Messages, error) {
+func (n alertNotification) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	return notification.Messages{Channels: []any{n.card}}, nil
 }
 

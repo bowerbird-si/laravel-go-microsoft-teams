@@ -184,9 +184,13 @@ func (f *Fake) Format(s fmt.State, _ rune) { _, _ = s.Write([]byte(f.String())) 
 func (f *Fake) LogValue() slog.Value { return slog.StringValue(f.String()) }
 
 func snapshotRawPayload(payload map[string]any) map[string]any {
-	var snapshot map[string]any
-	if data, err := json.Marshal(payload); err == nil && json.Unmarshal(data, &snapshot) == nil {
-		return snapshot
+	if data, err := json.Marshal(payload); err == nil {
+		var snapshot map[string]any
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.UseNumber()
+		if decoder.Decode(&snapshot) == nil && snapshot != nil {
+			return snapshot
+		}
 	}
 	return clonePayload(payload)
 }

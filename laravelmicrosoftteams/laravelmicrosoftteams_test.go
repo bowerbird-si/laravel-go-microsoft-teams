@@ -42,7 +42,7 @@ type message struct {
 	card *microsoftteams.AdaptiveCard
 }
 
-func (m message) Messages(_ any) (notification.Messages, error) {
+func (m message) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	if m.card != nil {
 		return notification.Messages{Channels: []any{*m.card}}, nil
 	}

@@ -1,12 +1,12 @@
 # laravel-go-microsoft-teams
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-microsoft-teams/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-microsoft-teams/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-microsoft-teams) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-microsoft-teams/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2037%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-microsoft-teams/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-microsoft-teams/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-microsoft-teams) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-microsoft-teams/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2037%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Go port of [`laravel-notification-channels/microsoft-teams`](https://github.com/laravel-notification-channels/microsoft-teams) 2.2.2: Microsoft Teams Adaptive Card webhook notification channel for Go and Laravel for Go.
 
-The module has three packages. The root `microsoftteams` package imports only the Go standard library: it builds PHP-compatible Adaptive Card 1.5 payloads (`AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, `ActionOpenUrl`), validates and redacts Incoming Webhook and Power Automate Workflows URLs, rejects HTTP redirects, and sanitizes peer error responses. `laravelmicrosoftteams` adds the `"microsoftTeams"` Laravel for Go v0.4.0 notification channel, `TEAMS_*` configuration, queue-safe named webhook routing, and `Service`. `microsoftteamstest` provides an in-memory fake for tests.
+The module has three packages. The root `microsoftteams` package imports only the Go standard library: it builds PHP-compatible Adaptive Card 1.5 payloads (`AdaptiveCard`, `TextBlock`, `Icon`, `Fact`, `FactSet`, `ActionOpenUrl`), validates and redacts Incoming Webhook and Power Automate Workflows URLs, rejects HTTP redirects, and sanitizes peer error responses. `laravelmicrosoftteams` adds the `"microsoftTeams"` Laravel for Go v0.5.0 notification channel, `TEAMS_*` configuration, queue-safe named webhook routing, and `Service`. `microsoftteamstest` provides an in-memory fake for tests.
 
 ## Quick start
 
@@ -57,7 +57,7 @@ type alertNotification struct {
 	card microsoftteams.AdaptiveCard
 }
 
-func (n alertNotification) Messages(_ any) (notification.Messages, error) {
+func (n alertNotification) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	return notification.Messages{Channels: []any{n.card}}, nil
 }
 
@@ -131,11 +131,11 @@ See [Getting started](docs/getting-started.md), [Configuration](docs/configurati
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-microsoft-teams` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-microsoft-teams` | `go.laravel.com` v0.5.0 | v0.5.0 | v0.5.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-44 tests · 37 PHP fixtures · 8 fuzz targets (counted by `kit readme`)
+46 tests · 37 PHP fixtures · 8 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

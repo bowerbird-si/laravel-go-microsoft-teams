@@ -57,7 +57,7 @@ The `"microsoftTeams"` channel (`laravelmicrosoftteams.Channel`) resolves destin
 
 When queuing notifications on `laravelmicrosoftteams.Channel`, use `NamedRoute` or `DefaultRoute` on the recipient. `Route.MarshalJSON()` refuses `WebhookRoute` and `Webhook` so raw webhook URL secrets are never written into queue storage, and `AdaptiveCard.MarshalJSON()` rejects cards with a `To(...)` or `ToWebhook(...)` destination or destination validation error. Build queued cards without a destination override. For wire JSON, call `card.ToJSON()` explicitly.
 
-Queued route JSON is limited to 1024 bytes. Card JSON decoding accepts up to `microsoftteams.MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays.
+Queued route JSON is limited to 1024 bytes. Both `AdaptiveCard.MarshalJSON()` and `AdaptiveCard.UnmarshalJSON()` enforce `microsoftteams.MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays.
 
 Set `cfg.QueueConnection` and `cfg.Queue` to assign a default queue connection or queue name on `Channel`.
 

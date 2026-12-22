@@ -14,7 +14,8 @@ const (
 	cardSchema      = "http://adaptivecards.io/schemas/adaptive-card.json"
 	cardVersion     = "1.5"
 
-	// MaxCardJSONBytes is the largest JSON payload accepted by [AdaptiveCard.UnmarshalJSON].
+	// MaxCardJSONBytes is the largest JSON payload accepted by [AdaptiveCard.MarshalJSON]
+	// and [AdaptiveCard.UnmarshalJSON].
 	MaxCardJSONBytes = 1 << 20
 	maxCardJSONDepth = 32
 )
@@ -187,12 +188,20 @@ func (c AdaptiveCard) ToJSON() ([]byte, error) {
 }
 
 // MarshalJSON encodes the card for storage, including queue payloads. An
-// explicit destination or destination error makes the card ineligible for storage.
+// explicit destination, destination error, payload exceeding [MaxCardJSONBytes],
+// or nesting deeper than the card JSON depth limit makes the card ineligible for storage.
 func (c AdaptiveCard) MarshalJSON() ([]byte, error) {
 	if c.HasWebhookURL() || c.err != nil {
 		return nil, fmt.Errorf("%w: explicit webhook destinations cannot be JSON-serialized for queues. Use ToPayload or ToJSON for wire data, or use NamedRoute or DefaultRoute for queued delivery", ErrInvalidCard)
 	}
-	return c.ToJSON()
+	data, err := c.ToJSON()
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > MaxCardJSONBytes || !withinCardJSONDepth(data) {
+		return nil, &ValidationError{cause: ErrInvalidCard}
+	}
+	return data, nil
 }
 
 // UnmarshalJSON restores the wire payload from PHP MicrosoftTeamsAdaptiveCard::toArray().

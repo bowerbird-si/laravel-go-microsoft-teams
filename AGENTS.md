@@ -2,7 +2,7 @@
 
 Go port of laravel-notification-channels/microsoft-teams: Microsoft Teams Adaptive Card webhook notification channel for Go and Laravel for Go. Community package, not affiliated with Laravel.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/0260f020b6a06bea5ae876bd3c111041c214803d/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/6aa6f9934da10a61a5b448ea89f2edb409e0c0c2/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 

@@ -229,3 +229,55 @@ func TestCardJSONDecodeLimits(t *testing.T) {
 	}
 	assertJSON(t, card, string(original))
 }
+
+type nestedValueBlock struct {
+	TextBlock
+	value any
+}
+
+func (b nestedValueBlock) ToMap() map[string]any {
+	return map[string]any{"type": "TextBlock", "value": b.value}
+}
+
+func TestCardJSONMarshalLimits(t *testing.T) {
+	base := Create().AddContent(NewTextBlock().SetText(""))
+	baseWire, err := base.ToJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	exactTextLen := MaxCardJSONBytes - len(baseWire)
+	exactCard := Create().AddContent(NewTextBlock().SetText(strings.Repeat("a", exactTextLen)))
+	exactWire, err := json.Marshal(exactCard)
+	if err != nil || len(exactWire) != MaxCardJSONBytes {
+		t.Fatalf("exact-size card marshal: len=%d err=%v", len(exactWire), err)
+	}
+	var roundTrip AdaptiveCard
+	if err := json.Unmarshal(exactWire, &roundTrip); err != nil {
+		t.Fatalf("exact-size card unmarshal failed: %v", err)
+	}
+
+	oversized := Create().AddContent(NewTextBlock().SetText(strings.Repeat("a", exactTextLen+1)))
+	var validationErr *ValidationError
+	if _, err := json.Marshal(oversized); !errors.Is(err, ErrInvalidCard) || !errors.As(err, &validationErr) {
+		t.Fatalf("oversized card marshal error = %v, want ValidationError wrapping ErrInvalidCard", err)
+	}
+
+	// The message, attachments array, attachment, card content, body array,
+	// and body object account for six enclosing levels.
+	makeNested := func(depth int) AdaptiveCard {
+		var value any = "leaf"
+		for range depth - 6 {
+			value = []any{value}
+		}
+		return Create().Content(nestedValueBlock{value: value})
+	}
+	if wire, err := json.Marshal(makeNested(maxCardJSONDepth)); err != nil {
+		t.Fatalf("max-depth card marshal failed: %v", err)
+	} else if err := json.Unmarshal(wire, &roundTrip); err != nil {
+		t.Fatalf("max-depth card unmarshal failed: %v", err)
+	}
+	validationErr = nil
+	if _, err := json.Marshal(makeNested(maxCardJSONDepth + 1)); !errors.Is(err, ErrInvalidCard) || !errors.As(err, &validationErr) {
+		t.Fatalf("too-deep card marshal error = %v, want ValidationError wrapping ErrInvalidCard", err)
+	}
+}

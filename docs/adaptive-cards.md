@@ -52,7 +52,7 @@ card := microsoftteams.Create().
 - `card.ToWebhook(u)` attaches a pre-validated `WebhookURL`.
 - `card.WebhookURL()`, `card.HasWebhookURL()`, and `card.ToNotGiven()` inspect the destination without mutating the card.
 
-`AdaptiveCard.MarshalJSON()` returns an error wrapping `ErrInvalidCard` when the card has an explicit destination or a destination validation error. Use `ToPayload()` or `ToJSON()` for wire data. Card JSON decoding accepts up to `MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays. Each body and action entry must be an object.
+`AdaptiveCard.MarshalJSON()` returns an error wrapping `ErrInvalidCard` when the card has an explicit destination or a destination validation error. Use `ToPayload()` or `ToJSON()` for wire data. Both `AdaptiveCard.MarshalJSON()` and `AdaptiveCard.UnmarshalJSON()` enforce `MaxCardJSONBytes` (1 MiB) and 32 nested objects or arrays, and decoding requires each body and action entry to be an object.
 
 ## Content blocks
 

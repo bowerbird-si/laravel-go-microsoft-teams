@@ -109,3 +109,27 @@ func TestFakeConcurrentSends(t *testing.T) {
 	wg.Wait()
 	fake.AssertSentCount(t, 30)
 }
+
+func TestFakePreservesLargeIntegerIDsInRawPayload(t *testing.T) {
+	const largeID int64 = 9007199254740993 // 2^53 + 1; float64 rounds to 9007199254740992
+	fake := microsoftteamstest.New()
+	target := endpoint(t)
+	payload := map[string]any{
+		"type":   "message",
+		"id":     largeID,
+		"nested": map[string]any{"ids": []any{largeID}},
+	}
+	if _, err := fake.SendRaw(context.Background(), target, payload); err != nil {
+		t.Fatal(err)
+	}
+	record := fake.Sent()[0]
+	top, ok := record.Payload["id"].(json.Number)
+	if !ok || top.String() != "9007199254740993" {
+		t.Fatalf("top-level id = %#v (%T), want json.Number(9007199254740993)", record.Payload["id"], record.Payload["id"])
+	}
+	nestedIDs := record.Payload["nested"].(map[string]any)["ids"].([]any)
+	nested, ok := nestedIDs[0].(json.Number)
+	if !ok || nested.String() != "9007199254740993" {
+		t.Fatalf("nested id = %#v (%T), want json.Number(9007199254740993)", nestedIDs[0], nestedIDs[0])
+	}
+}

@@ -15,7 +15,7 @@ type releaseAlert struct {
 	URL     string
 }
 
-func (a releaseAlert) Messages(_ any) (notification.Messages, error) {
+func (a releaseAlert) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	card := microsoftteams.Create().
 		FullWidth().
 		Title("Deployment "+a.Version+" complete").
@@ -102,7 +102,7 @@ type incidentNotice struct {
 	Summary    string
 }
 
-func (n incidentNotice) Messages(_ any) (notification.Messages, error) {
+func (n incidentNotice) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	card := microsoftteams.Create().
 		To(n.WebhookURL).
 		Title("Incident opened").
